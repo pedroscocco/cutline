@@ -15,8 +15,8 @@ uv run cutline ops call report_feedback --json '{"note":"Later picker stopped re
 ```
 
 The same names are MCP tools and `POST /v1/ops/{name}` calls. A chat agent can
-record rider feedback now; no in-app feedback UI is added. Link an optional
-phone `session` to the feedback if known. Do not interpret arbitrary chat
+record rider feedback too. Link an optional phone `session` to the feedback if known.
+For anything filed from the phone, see [in-app reports](#in-app-reports). Do not interpret arbitrary chat
 history as automatically ingested bug reports.
 
 `diagnostic_events` is oldest-first. Page with `next_cursor` until caught up.
@@ -52,6 +52,26 @@ is not automatically deleted while the server is idle. File pages may remain on
 disk after row deletion; this is a retention policy, not secure erasure. Queue
 cap is 100 phone events and server cap is 10,000. Heavy usage can evict earlier
 than 14 days. Diagnostics store failures do not fail normal engine requests.
+
+## In-app reports
+
+Shake the phone, or tap with three fingers, on any screen. The app takes a screenshot,
+lets the rider draw on it and add a note, and sends it with its recent actions
+([ADR 0008](../decisions/0008-in-app-reports.md)).
+
+```sh
+cd engine
+uv run cutline ops call list_reports --json '{"status":"new"}'
+uv run cutline ops call get_report --json '{"report_id":"<id>"}'
+uv run cutline ops call update_report --json '{"report_id":"<id>","status":"done","resolution":"Fixed in abc123"}'
+```
+
+`get_report` joins the report to its evidence: `image_files` (local paths and URLs for
+`screen` and `marked`), `actions` (what the rider did, oldest first), `diagnostics`
+(this phone session plus the engine's side of the same request ids) and `server_log`
+(engine log lines from the same minutes). Open `marked.jpg` first: it shows what the
+rider pointed at. A screenshot can't show a bad animation that has already finished,
+so read the note and the actions for those.
 
 ## Performance evidence
 

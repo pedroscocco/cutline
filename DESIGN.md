@@ -270,6 +270,9 @@ Ride-only shows immediately on the plate. While trains are checked, one determin
 ### Loading
 Never blank what is already known. Cached windows paint on the first frame, a plate dips to 40% when its answer changes and never goes empty, re-ranking keeps the current list until the new one is ready, and the timeline only ever widens so late trains don't rescale it. Search keeps its list while typing, with a spinner only when there is nothing yet. Late status has reserved space, so nothing shoves the page.
 
+### Report screen
+A working tool, not part of the journey. The screenshot sits on the ground in a thin ruled frame at a fixed size, so the keyboard can't shift the marks. Marks are red (#FF1744) with a white halo so they read on orange, ink and map alike. That red appears nowhere else.
+
 ### Search bar
 68dp pill, white, 2.5px Ink inset outline, "Where to?" in Archivo 27px. It lives in the dock in the thumb zone; there is no search pill over a map.
 

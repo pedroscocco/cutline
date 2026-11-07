@@ -69,6 +69,9 @@ Phase 5 backlog, in rough priority order:
    authorization-server provider, with the pairing code as consent.
 6. App features to mirror as ops when added (saved places, history).
 
+Reports filed from the app are in `list_reports`. Check new ones when starting work, and
+close them with `update_report` ([how](docs/development/diagnostics.md#in-app-reports)).
+
 Design work uses the Impeccable skill (`.claude/skills/impeccable/`). `init` is
 done (`PRODUCT.md`) and the owner chose **the cut line** (`design/impeccable/13-decision.md`).
 It is built in the Expo app and `DESIGN.md` records it. Finish-review captures live in
