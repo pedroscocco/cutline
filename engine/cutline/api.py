@@ -9,6 +9,7 @@ Routes
     POST /v1/plan/start             cycle-only now, then poll the job for trains
     GET  /v1/plan/job/{id}          plan so far, with progress
     GET  /v1/places/resolve         coordinates for a place_id
+    GET  /v1/reports/{id}/{name}.jpg  a report's screenshot (screen or marked)
     GET  /v1/ops                    every capability with its JSON schema
     POST /v1/ops/{name}             call any capability with a JSON body
     POST /auth/pair                 {"code": "...", "client_name": "..."} -> token (single use)
@@ -37,11 +38,11 @@ from typing import Literal
 import anyio
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import BaseModel, Field, ValidationError
 
-from . import auth, diagnostics
+from . import auth, diagnostics, reports
 from .calendar import LONDON
 from .mcp_server import build_server
 from .adapters import places
@@ -217,6 +218,14 @@ def plan_job(job_id: str) -> dict:
     if not job:
         raise HTTPException(404, "plan expired")
     return jobs.app_view(job)
+
+
+@app.get("/v1/reports/{report_id}/{name}.jpg")
+def report_image(report_id: str, name: str) -> FileResponse:
+    try:
+        return FileResponse(reports.image(report_id, name), media_type="image/jpeg")
+    except reports.ReportError as e:
+        raise HTTPException(404, str(e)) from e
 
 
 # ---------------------------------------------------------------- ops API

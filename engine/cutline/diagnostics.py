@@ -26,7 +26,7 @@ class Event(BaseModel):
     source: Literal["app", "engine"] = "app"
     session: str | None = Field(default=None, max_length=80, pattern=r"^[a-zA-Z0-9_-]+$")
     request_id: str | None = Field(default=None, max_length=80, pattern=r"^[a-zA-Z0-9_-]+$")
-    route: str | None = Field(default=None, max_length=100, pattern=r"^[a-zA-Z0-9_/{}/-]+$")
+    route: str | None = Field(default=None, max_length=100, pattern=r"^[a-zA-Z0-9_./{}-]+$")
     duration_ms: float | None = Field(default=None, ge=0, le=3600000, allow_inf_nan=False)
     status: int | None = Field(default=None, ge=0, le=599)
     outcome: Literal["ok", "http_error", "network_error", "timeout", "error"] = "ok"
