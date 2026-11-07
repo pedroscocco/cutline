@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cutline — Direction A · Strip map · round 2</title>
+<meta name="viewport" content="width=1600">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   TOKENS
+   Grammar: dashed cerise = you riding · solid ink = the train.
+   Cerise means "you / riding" and nothing else. Disruption = ink + amber.
+   Type: Bricolage = wordmark + hero numerals only. Instrument Sans (tabular)
+   = everything else. DM Mono = clock times only.
+   ===================================================================== */
+:root{
+  --s:.72;
+  --ink:#0E1116;  --ink2:#363C46;  --ink3:#5F6670;
+  --paper:#F3EFE6; --paper2:#E8E3D6; --card:#FCFAF5; --rule:#D8D2C2;
+  --sig:#F0245E;
+  --ok:#17744F;  --okbg:#E1EEE4;
+  --warn:#A5600A; --warn-lt:#EDA93C;
+  --line-mildmay:#2A63B0;
+  --f-disp:'Bricolage Grotesque','Instrument Sans',system-ui,sans-serif;
+  --f-text:'Instrument Sans',system-ui,sans-serif;
+  --f-mono:'DM Mono',ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#DEDCD6}
+body{width:1600px;height:1260px;overflow:hidden;font-family:var(--f-text);color:var(--ink);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+
+/* ===== BOARD ===== */
+.board{position:relative;width:1600px;height:1260px;padding:34px 48px 0}
+.bhead{display:flex;justify-content:space-between;align-items:flex-end;height:46px;border-bottom:1.5px solid var(--ink);padding-bottom:10px}
+.bhead h1{font:800 22px/1 var(--f-disp);letter-spacing:-.02em}
+.bhead h1 em{font-style:normal;color:var(--sig)}
+.bhead p{font:600 12px/1 var(--f-text);letter-spacing:.06em;color:var(--ink2);text-transform:uppercase}
+.row{display:grid;grid-template-columns:repeat(5,1fr);justify-items:center;margin-top:28px}
+.slot{width:calc(390px*var(--s))}
+.frame{position:relative;width:calc(390px*var(--s));height:calc(844px*var(--s))}
+.cap-b{margin-top:18px;font:600 14px/1.25 var(--f-text);color:var(--ink)}
+.cap-b b{font:700 13px/1 var(--f-text);color:var(--sig);margin-right:7px}
+.cap-b span{display:block;font-weight:400;color:var(--ink3);font-size:12.5px;margin-top:4px}
+
+/* ===== PHONE SHELL (390 x 844, scaled) ===== */
+.phone{position:absolute;left:0;top:0;width:390px;height:844px;transform:scale(var(--s));transform-origin:0 0;
+  border-radius:38px;overflow:hidden;background:var(--paper);color:var(--ink);
+  box-shadow:0 0 0 8px #15181e, 0 0 0 9px #3a3f48, 0 30px 50px -24px rgba(0,0,0,.45)}
+.phone *{box-sizing:border-box}
+.sb{position:absolute;top:0;left:0;right:0;height:34px;padding:0 26px 0 28px;display:flex;justify-content:space-between;align-items:center;z-index:30;font:600 13px/1 var(--f-text)}
+.sb svg{width:58px;height:13px}
+.sb.on-dark{color:#fff}
+.cam{position:absolute;top:11px;left:50%;margin-left:-6px;width:12px;height:12px;border-radius:50%;background:#15181e;z-index:31}
+.gesture{position:absolute;bottom:8px;left:50%;margin-left:-62px;width:124px;height:4.5px;border-radius:3px;background:var(--ink);opacity:.85;z-index:40}
+
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic.sm{width:16px;height:16px;stroke-width:2.1}
+.ic.lg{width:26px;height:26px}
+
+.cap{font:600 12px/1 var(--f-text);text-transform:uppercase;letter-spacing:.06em;color:var(--ink3)}
+.tm{font-family:var(--f-mono);font-weight:500;letter-spacing:-.03em}
+.back{width:44px;height:44px;border-radius:50%;background:var(--card);border:1.5px solid var(--rule);display:grid;place-items:center;flex:none}
+
+/* ===== BIKE STATUS: four shapes, four colours, four words =====
+   Allowed ........ green filled circle + tick
+   Space not guar.. amber ring + solid dot
+   Unconfirmed .... dashed ink ring + tilde (never the word "allowed")
+   Not allowed .... ink filled square + slash                         */
+.bk{display:inline-flex;align-items:center;gap:8px;font:600 14px/1.2 var(--f-text)}
+.bk i{width:20px;height:20px;display:grid;place-items:center;flex:none;font-style:normal}
+.bk i svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.bk.ok{color:var(--ok)}
+.bk.ok i{border-radius:50%;background:var(--ok);color:#fff}
+.bk.care{color:var(--warn)}
+.bk.care i{border-radius:50%;border:2.5px solid var(--warn);background:var(--ring,var(--card))}
+.bk.care i::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--warn)}
+.bk.maybe{color:var(--ink2)}
+.bk.maybe i{border-radius:50%;border:2px dashed var(--ink2);color:var(--ink2);background:var(--ring,var(--card))}
+.bk.maybe i svg{width:12px;height:12px;stroke-width:2.2}
+.bk.no{color:var(--ink)}
+.bk.no i{border-radius:5px;background:var(--ink);color:#fff}
+
+/* ===== THE STRIP: dashed = riding, solid = train. Same everywhere. ===== */
+.strip{display:flex;gap:4px;align-items:center;height:30px}
+.strip .r{height:6px;min-width:14px;background:repeating-linear-gradient(90deg,var(--sig) 0 6px,transparent 6px 10px)}
+.strip .t{position:relative;height:10px;background:var(--ink);border-radius:2px}
+.strip .t.maybe{background:repeating-linear-gradient(135deg,var(--ink) 0 3px,var(--card) 3px 6px);border:1.5px solid var(--ink)}
+.strip .t.no{height:12px;background:repeating-linear-gradient(135deg,var(--ink) 0 2px,var(--card) 2px 6px);border:1.5px solid var(--ink)}
+.strip .t .bk{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);gap:0}
+.strip .t .bk i{width:22px;height:22px;box-shadow:0 0 0 3px var(--ring,var(--card))}
+.strip .end{width:14px;height:14px;border-radius:50%;border:3.5px solid var(--ink);background:var(--paper);flex:none}
+.sl{display:flex;gap:4px;margin-top:0;font:500 12.5px/1.2 var(--f-text);color:var(--ink2)}
+.sl span{min-width:14px;white-space:nowrap}
+.sl .c{text-align:left}
+.lchip{display:inline-flex;align-items:center;gap:6px;font:600 13px/1 var(--f-text);padding:5px 8px 5px 6px;border:1.5px solid var(--ink);border-radius:6px;background:var(--card)}
+.lchip u,.sq{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--line-mildmay);flex:none}
+
+/* ===== 01 HOME ===== */
+.home .mapbox{position:absolute;left:0;top:0;width:390px;height:330px}
+.home .mapbox svg.m{position:absolute;inset:0;width:100%;height:100%}
+.wm-s{font:800 26px/1 var(--f-disp);letter-spacing:-.035em;position:relative;display:inline-block;padding-bottom:8px}
+.wm-s .c{position:relative}
+.wm-s .c::after{content:"";position:absolute;left:0;right:2px;bottom:0;height:4px;background:repeating-linear-gradient(90deg,var(--sig) 0 5px,transparent 5px 8px)}
+.wm-s .l{position:relative}
+.wm-s .l::after{content:"";position:absolute;left:0;right:-8px;bottom:0;height:4px;background:var(--ink)}
+.wm-s .l::before{content:"";position:absolute;right:-12px;bottom:-3px;width:10px;height:10px;border-radius:50%;background:var(--paper);border:3px solid var(--ink);z-index:2}
+.home .top{position:absolute;left:22px;top:50px;padding:4px 14px 2px 8px;background:rgba(243,239,230,.88);border-radius:8px}
+.home .live{position:absolute;left:14px;top:278px;height:36px;display:flex;align-items:center;gap:9px;background:var(--ink);color:var(--paper);padding:0 14px 0 12px;border-radius:10px;font:500 13px/1 var(--f-text)}
+.home .live s{width:9px;height:9px;border-radius:50%;background:var(--warn-lt);display:block;flex:none}
+.home .recenter{position:absolute;right:14px;top:270px;width:48px;height:48px;border-radius:14px;background:var(--card);border:1.5px solid var(--ink);display:grid;place-items:center}
+.home .body{position:absolute;left:0;right:0;top:348px;padding:0 18px}
+.sec-h{margin-bottom:10px}
+.chips{display:flex;gap:8px;margin-bottom:22px}
+.chips .ch{height:46px;border:1.5px solid var(--rule);background:var(--card);border-radius:23px;padding:0 16px 0 13px;display:flex;gap:8px;align-items:center;font:600 15px/1 var(--f-text);white-space:nowrap}
+.chips .ch.add{border-style:dashed;background:transparent;color:var(--ink3)}
+.recent .it{display:flex;gap:14px;align-items:center;height:56px;border-top:1px solid var(--rule)}
+.recent .it .ri{width:36px;height:36px;border-radius:50%;background:var(--paper2);display:grid;place-items:center;color:var(--ink2)}
+.recent .it b{display:block;font:600 16px/1.15 var(--f-text)}
+.recent .it span{font:400 13px/1.2 var(--f-text);color:var(--ink3)}
+.dock{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-top:2.5px solid var(--ink);padding:14px 18px 34px}
+.from{display:flex;align-items:center;gap:10px;height:24px;font:400 13px/1 var(--f-text);color:var(--ink2);position:relative;padding-left:2px}
+.from .dot{width:12px;height:12px;border-radius:50%;background:var(--sig);box-shadow:0 0 0 4px rgba(240,36,94,.18);margin-left:1px}
+.from b{font-weight:600;color:var(--ink)}
+.from::after{content:"";position:absolute;left:7px;top:24px;height:10px;width:0;border-left:2.5px dotted var(--sig)}
+.field{margin-top:8px;height:68px;background:var(--ink);color:var(--paper);border-radius:16px;display:flex;align-items:center;gap:14px;padding:0 20px}
+.field .q{font:700 28px/1 var(--f-text);letter-spacing:-.025em}
+.field .caret{width:3px;height:30px;background:var(--sig);margin-left:-8px;border-radius:2px}
+.seg{margin-top:12px;height:52px;background:var(--paper2);border-radius:14px;padding:4px;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.seg div{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;font:600 15px/1 var(--f-text);color:var(--ink2)}
+.seg div.on{background:var(--card);border:1.5px solid var(--ink);color:var(--ink)}
+
+/* ===== shared header (results / blocked) ===== */
+.hdr{position:absolute;top:36px;left:6px;right:14px;height:64px;display:flex;align-items:center;gap:6px}
+.hdr .route{flex:1;position:relative;padding-left:24px}
+.hdr .route div{height:22px;display:flex;align-items:center;font:600 15px/1 var(--f-text);white-space:nowrap}
+.hdr .route div + div{font-weight:700}
+.hdr .route::before{content:"";position:absolute;left:6px;top:8px;width:9px;height:9px;border-radius:50%;background:var(--sig)}
+.hdr .route::after{content:"";position:absolute;left:5px;top:34px;width:11px;height:11px;border-radius:50%;border:3px solid var(--ink);background:var(--paper)}
+.hdr .route i{position:absolute;left:10px;top:20px;height:14px;border-left:2.5px dotted var(--sig)}
+.timechip{height:44px;padding:0 10px 0 12px;border:1.5px solid var(--ink);border-radius:12px;display:flex;align-items:center;gap:6px;font:600 14px/1 var(--f-text);background:var(--card);white-space:nowrap}
+
+/* ===== 02 RESULTS ===== */
+.prefs{position:absolute;left:14px;right:14px;top:102px;height:50px;background:var(--paper2);border-radius:14px;padding:3px;display:flex;gap:2px}
+.prefs div{flex:1 1 auto;display:flex;align-items:center;justify-content:center;padding:0 6px;border-radius:11px;font:600 12.5px/1 var(--f-text);color:var(--ink2);white-space:nowrap}
+.prefs div.on{background:var(--ink);color:var(--paper)}
+.res .scroll{position:absolute;left:14px;right:14px;top:164px}
+.hero{background:var(--card);border:2.5px solid var(--ink);border-radius:20px;padding:12px 16px 16px}
+.hn{display:flex;align-items:baseline;gap:10px}
+.big{font:800 108px/.82 var(--f-disp);letter-spacing:-.06em;margin-left:-4px;padding-top:6px}
+.bu{font:700 24px/1 var(--f-text);letter-spacing:-.02em}
+.arr{font:700 22px/1.1 var(--f-text);letter-spacing:-.02em;margin-top:8px}
+.arr .tm{font-size:21px}
+.hero .strip{margin-top:10px}
+.hero .times{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;margin-top:12px;padding-top:12px;border-top:1.5px solid var(--rule)}
+.hero .times .lv b{display:block;font:500 26px/1 var(--f-mono);letter-spacing:-.04em;margin-top:6px}
+.hero .times .tr{display:flex;flex-direction:column;gap:7px;align-items:flex-start}
+.hero .times .tr .t2{font:500 13px/1.3 var(--f-text);color:var(--ink2)}
+.hero .bk{margin-top:12px}
+.alts{margin-top:16px}
+.alts .cap{display:block;margin:0 2px 6px}
+.alt{padding:11px 2px 12px;border-top:1px solid var(--rule)}
+.alt .l1{display:flex;align-items:baseline;gap:7px}
+.alt .n{font:800 32px/.9 var(--f-disp);letter-spacing:-.05em}
+.alt .u{font:600 14px/1 var(--f-text);color:var(--ink2)}
+.alt .a{margin-left:auto;font:600 13px/1 var(--f-text);color:var(--ink2)}
+.alt .a .tm{font-size:16px;color:var(--ink)}
+.alt .l2{font:600 15px/1.2 var(--f-text);margin:6px 0 2px}
+.alt .l2 span{font-weight:400;color:var(--ink3)}
+.cta{z-index:10;position:absolute;left:14px;right:14px;bottom:30px;height:58px;border-radius:16px;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:space-between;padding:0 22px;font:700 18px/1 var(--f-text);letter-spacing:-.01em}
+.cta .m{font:500 14px/1 var(--f-mono);color:#aab0ba;letter-spacing:-.02em}
+
+/* ===== 03 ROUTE DETAIL ===== */
+.det .mapbox{position:absolute;left:0;top:0;width:390px;height:236px}
+.det .mapbox svg{position:absolute;inset:0;width:100%;height:100%}
+.det .back{position:absolute;left:10px;top:40px;z-index:5}
+.mleg{position:absolute;right:12px;top:168px;z-index:5;display:flex;gap:12px;background:var(--card);border:1.5px solid var(--rule);border-radius:10px;padding:0 12px;height:34px;align-items:center;font:600 12px/1 var(--f-text);color:var(--ink2)}
+.mleg i{display:inline-block;width:20px;height:5px;margin-right:6px;vertical-align:middle}
+.mleg i.d{background:repeating-linear-gradient(90deg,var(--sig) 0 5px,transparent 5px 8px)}
+.mleg i.s{background:var(--ink);height:5px}
+.det .sheet{position:absolute;left:0;right:0;top:214px;bottom:0;background:var(--paper);border-radius:26px 26px 0 0;border-top:2.5px solid var(--ink);padding:14px 18px 0}
+.det .sh{display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:12px}
+.det .sh .lb b{display:block;font:800 44px/.9 var(--f-disp);letter-spacing:-.05em;margin-top:6px}
+.det .sh .rt{text-align:right}
+.det .sh .rt b{display:block;font:700 20px/1 var(--f-text);letter-spacing:-.02em}
+.det .sh .rt > span{display:block;font:500 13px/1.3 var(--f-text);color:var(--ink2);margin-top:6px}
+.step{position:relative;padding:0 0 14px 50px}
+.step::before{content:"";position:absolute;top:0;bottom:0}
+.step.ride::before{left:16px;width:4px;background:repeating-linear-gradient(180deg,var(--sig) 0 8px,transparent 8px 13px)}
+.step.walk::before{left:17px;width:3px;background:repeating-linear-gradient(180deg,var(--ink3) 0 2px,transparent 2px 6px)}
+.step.train::before{left:15px;width:6px;background:var(--ink)}
+.step.first::before{top:12px}
+.step.last{padding-bottom:0}
+.step.last::before{bottom:auto;height:12px}
+.step .nd{position:absolute;left:9px;top:2px;width:18px;height:18px;border-radius:50%;border:4px solid var(--ink);background:var(--paper);z-index:2}
+.step .nd.sig{border-color:var(--sig)}
+.step .nd.end{background:var(--sig);border-color:var(--ink)}
+.sr{display:flex;justify-content:space-between;align-items:baseline}
+.sr b{font:700 16px/1.2 var(--f-text);letter-spacing:-.005em}
+.sr .tm{font-size:15px}
+.ss{font:400 13px/1.35 var(--f-text);color:var(--ink2);margin-top:2px}
+.ss strong{font-weight:700;color:var(--ink)}
+.trainbox{background:var(--card);border:1.5px solid var(--ink);border-radius:14px;padding:12px 13px 0;margin-top:-2px}
+.trainbox .sr b{display:flex;align-items:center;gap:8px;font-size:17px}
+.trainbox .meta{font:400 13px/1.35 var(--f-text);color:var(--ink2);margin-top:4px}
+.rule{margin-top:10px;padding:9px 12px;background:var(--okbg);border-radius:10px}
+.prov{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin-top:2px;border-top:1px solid var(--rule);font:500 12.5px/1.25 var(--f-text);color:var(--ink2)}
+.prov svg{color:var(--ink)}
+
+/* ===== 04 PLAN AHEAD ===== */
+.plan .mapbox{position:absolute;inset:0 0 auto 0;height:260px}
+.plan .mapbox svg{position:absolute;inset:0;width:100%;height:100%}
+.plan .scrim{position:absolute;inset:0;background:rgba(14,17,22,.5);z-index:2}
+.plan .ctx{position:absolute;z-index:3;left:18px;right:18px;top:56px;background:var(--card);border-radius:14px;padding:11px 14px;display:flex;align-items:center;gap:12px;border:1.5px solid var(--ink)}
+.plan .ctx .rr{flex:1;font:600 15px/1.3 var(--f-text)}
+.plan .sheet{position:absolute;z-index:5;left:0;right:0;top:134px;bottom:0;background:var(--paper);border-radius:28px 28px 0 0;border-top:2.5px solid var(--ink);padding:10px 18px 0}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--rule);margin:0 auto 14px}
+.plan h2{font:800 27px/1 var(--f-text);letter-spacing:-.035em}
+.plan .sub{font:400 14px/1.3 var(--f-text);color:var(--ink2);margin-top:6px}
+.picks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.pk{--ring:var(--card);height:90px;border:1.5px solid var(--rule);background:var(--card);border-radius:12px;padding:9px 10px 0;display:flex;flex-direction:column;gap:5px}
+.pk span.d{font:500 12px/1 var(--f-text);color:var(--ink3)}
+.pk b{font:700 19px/1 var(--f-text);letter-spacing:-.03em}
+.pk b.tm{font:500 19px/1 var(--f-mono);letter-spacing:-.04em}
+.pk .bk{font-size:12.5px;gap:6px;margin-top:2px}
+.pk .bk i{width:18px;height:18px}
+.pk .bk i svg{width:11px;height:11px}
+.pk .bk.care i{border-width:2.2px}
+.pk .bk.no i{border-radius:4px}
+.pk.on{--ring:var(--ink);background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.pk.on span.d{color:#b9bec7}
+.pk.on .bk.ok{color:#9AD9B6}
+.pk.on .bk.ok i{background:#9AD9B6;color:var(--ink)}
+.pk.more{border-style:dashed;background:transparent;justify-content:center;align-items:flex-start;gap:8px;color:var(--ink2);padding-top:0}
+.pk.more b{font:600 14px/1.15 var(--f-text);letter-spacing:0}
+.tl-h{display:flex;justify-content:space-between;align-items:baseline;margin-top:22px;margin-bottom:10px}
+.tl-h b{font:700 15px/1 var(--f-text)}
+.timerow{display:grid;grid-template-columns:1fr 132px;gap:12px}
+.drum{position:relative;height:138px;background:var(--card);border-radius:14px;border:1.5px solid var(--rule);overflow:hidden;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;justify-items:center}
+.drum .col{display:flex;flex-direction:column;align-items:center}
+.drum .col span{font:500 22px/46px var(--f-mono);color:var(--ink3);opacity:.55;letter-spacing:-.04em}
+.drum .col span.sel{font:500 36px/46px var(--f-mono);opacity:1;color:var(--ink);letter-spacing:-.06em}
+.drum .colon{font:500 32px/1 var(--f-mono);color:var(--ink);margin-top:-4px}
+.drum::before,.drum::after{content:"";position:absolute;left:12px;right:12px;height:2px;background:var(--ink)}
+.drum::before{top:46px}.drum::after{top:92px}
+.mode{display:flex;flex-direction:column;gap:8px}
+.mode div{flex:1;border:1.5px solid var(--rule);border-radius:12px;background:var(--card);padding:0 12px;display:flex;align-items:center;font:600 14px/1.1 var(--f-text);color:var(--ink3)}
+.mode div.on{border:2px solid var(--ink);color:var(--ink)}
+.plan .reas{margin-top:18px;display:flex;gap:10px;align-items:flex-start;font:400 13.5px/1.4 var(--f-text);color:var(--ink2)}
+.plan .reas .bk{margin-top:1px}
+
+/* ===== 05 BLOCKED ===== */
+.blk .bcol{position:absolute;left:14px;right:14px;top:108px;bottom:30px;display:flex;flex-direction:column}
+.bhd{padding:0 4px}
+.blk h2{font:800 30px/1.05 var(--f-text);letter-spacing:-.035em;margin-top:10px}
+.blk .bhd p{font:400 15px/1.4 var(--f-text);color:var(--ink2);margin-top:8px}
+.blk .bhd p b{font-weight:600;color:var(--ink)}
+.tlc{margin-top:22px;background:var(--card);border-radius:16px;border:1.5px solid var(--rule);padding:12px 14px 12px}
+.tlc svg{display:block;width:100%;height:auto}
+.tlc .tn{font:500 13px/1.3 var(--f-text);color:var(--ink2);margin-top:6px;padding-top:8px;border-top:1px solid var(--rule)}
+.opts{margin-top:auto}
+.opts .cap{display:block;margin:0 4px 8px}
+.opt{--ring:var(--card);position:relative;background:var(--card);border:1.5px solid var(--rule);border-radius:18px;padding:13px 16px 13px}
+.opt + .opt{margin-top:12px}
+.opt.rec{border:2.5px solid var(--ink)}
+.opt .tag{position:absolute;top:-11px;right:14px;background:var(--ink);color:var(--paper);font:700 12px/1 var(--f-text);padding:5px 9px;border-radius:6px}
+.opt .h{display:flex;justify-content:space-between;align-items:center}
+.opt .h b{font:700 17px/1.15 var(--f-text);letter-spacing:-.015em}
+.opt .d{font:400 13px/1.3 var(--f-text);color:var(--ink2);margin-top:3px}
+.opt .strip{margin-top:2px}
+.opt .f{display:flex;justify-content:space-between;align-items:baseline;margin-top:2px;font:700 15px/1 var(--f-text)}
+.opt .f span{font-weight:500;color:var(--ink2)}
+.opt .f .tm{font-size:15px;color:var(--ink);font-weight:500}
+
+/* ===== BRAND PANEL ===== */
+.brand{position:absolute;left:48px;right:48px;top:790px;height:372px;display:grid;grid-template-columns:420px 190px 1fr 1fr 1fr;border-radius:20px;overflow:hidden;background:var(--paper);border:1.5px solid var(--ink)}
+.brand > div{padding:22px 24px;position:relative;min-width:0}
+.brand > div + div{border-left:1.5px solid var(--rule)}
+.b-h{font:600 12px/1 var(--f-text);letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);display:flex;justify-content:space-between}
+.b-wm{background:var(--ink);color:var(--paper);display:flex;flex-direction:column;justify-content:space-between}
+.b-wm .b-h{color:#9aa1ac}
+.wm-l{font:800 104px/.9 var(--f-disp);letter-spacing:-.06em;position:relative;display:inline-block;padding-bottom:20px;margin-top:10px}
+.wm-l .c,.wm-l .l{position:relative;display:inline-block}
+.wm-l .c::after{content:"";position:absolute;left:3px;right:6px;bottom:-16px;height:9px;background:repeating-linear-gradient(90deg,var(--sig) 0 14px,transparent 14px 23px)}
+.wm-l .l::after{content:"";position:absolute;left:0;right:-30px;bottom:-16px;height:9px;background:var(--paper)}
+.wm-l .l::before{content:"";position:absolute;right:-48px;bottom:-24px;width:25px;height:25px;border-radius:50%;background:var(--ink);border:7px solid var(--paper);z-index:2}
+.b-wm .voice{font:700 21px/1.25 var(--f-text);letter-spacing:-.015em;color:var(--paper)}
+.b-wm .voice em{font-style:normal;color:var(--sig)}
+.b-wm .sub{font:400 13px/1.45 var(--f-text);color:#aab0ba;margin-top:10px;max-width:340px}
+.b-icons{display:flex;flex-direction:column;justify-content:space-between}
+.icons{display:flex;flex-direction:column;gap:14px;align-items:center;margin-top:4px}
+.icons svg{display:block}
+.pal{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.sw{height:62px;border-radius:10px;padding:9px 10px;display:flex;flex-direction:column;justify-content:space-between;font:500 12px/1.15 var(--f-text);border:1px solid rgba(0,0,0,.08)}
+.sw b{font:700 14px/1 var(--f-text)}
+.sw.tall{grid-row:span 2;height:132px}
+.pal-note{font:400 13px/1.45 var(--f-text);color:var(--ink2);margin-top:12px}
+.type .aa{font:800 78px/.85 var(--f-disp);letter-spacing:-.06em;margin-top:16px}
+.type .aa small{font:500 12.5px/1.3 var(--f-text);letter-spacing:0;display:block;margin-top:10px;color:var(--ink3)}
+.type .row2{border-top:1px solid var(--rule);margin-top:14px;padding-top:11px}
+.type .row2 small{font:600 12px/1 var(--f-text);color:var(--ink3);display:block;margin-bottom:7px;letter-spacing:.05em;text-transform:uppercase}
+.type .row2 .s1{font:600 18px/1.2 var(--f-text);letter-spacing:-.01em}
+.type .row2 .s2{font:500 18px/1 var(--f-mono);letter-spacing:-.03em}
+.keyl{display:flex;flex-direction:column;gap:11px;margin-top:14px}
+.keyl .k{display:grid;gap:5px;--ring:var(--paper)}
+.keyl .k span:last-child{font:400 13px/1.35 var(--f-text);color:var(--ink2);padding-left:28px}
+.keyl .bk{font-size:15px}
+</style>
+</head>
+<body>
+
+<!-- SVG SYMBOLS -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="7" stroke="#0E1116" stroke-opacity=".7" stroke-width="1.8"/>
+    </pattern>
+    <symbol id="sbi" viewBox="0 0 64 14"><path d="M2 12L12 2v10z" fill="currentColor" stroke="none"/><path d="M22 5.2a9 9 0 0 1 14 0M25 8.2a5 5 0 0 1 8 0" stroke-width="1.8" stroke-linecap="round"/><circle cx="29" cy="11.2" r="1.3" fill="currentColor" stroke="none"/><rect x="42.5" y="2.5" width="17" height="9.5" rx="2.5" stroke-width="1.3"/><rect x="44.5" y="4.5" width="10" height="5.5" rx="1" fill="currentColor" stroke="none"/></symbol>
+
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5.5v-6h-5v6H4z"/></symbol>
+    <symbol id="i-work" viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="12" rx="2"/><path d="M9 8V6.2A1.2 1.2 0 0 1 10.2 5h3.6A1.2 1.2 0 0 1 15 6.2V8M3.5 13.5h17"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.2l3.2 2"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2.2"/><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5.5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h13.5M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></symbol>
+    <symbol id="i-chevr" viewBox="0 0 24 24"><path d="M9.5 6.5l5.5 5.5-5.5 5.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.8l4.6 4.6L19 7.4"/></symbol>
+    <symbol id="i-tilde" viewBox="0 0 24 24"><path d="M4.5 12.5c2.2-4 4.8-4 7.5 0s5.3 4 7.5 0"/></symbol>
+    <symbol id="i-slash" viewBox="0 0 24 24"><path d="M5.5 5.5l13 13"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21c-5.2-5.4-6.8-8.2-6.8-11a6.8 6.8 0 0 1 13.6 0c0 2.8-1.6 5.6-6.8 11z"/><circle cx="12" cy="10" r="2.4"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8"/><path d="M12 1.8v3M12 19.2v3M1.8 12h3M19.2 12h3"/></symbol>
+    <symbol id="i-ext" viewBox="0 0 24 24"><path d="M8 16L16.5 7.5M9 7.5h7.5V15"/></symbol>
+
+    <!-- Stylised London base map (390 x 300). Not to scale; no real tiles. -->
+    <symbol id="basemap" viewBox="0 0 390 300">
+      <rect width="390" height="300" fill="#EAE5D8"/>
+      <!-- parks -->
+      <path d="M190 84q22-16 46-5q11 19-4 33q-26 9-44-6z" fill="#D9E2CA"/>
+      <path d="M146 148q30-11 54 3q4 15-14 19q-32 3-40-22z" fill="#D9E2CA"/>
+      <path d="M34 208q24-18 46-6q12 20 1 38q-30 11-50-7z" fill="#D2DDC0"/>
+      <path d="M338 128q20-8 34 4q4 16-12 22q-22 2-22-26z" fill="#D9E2CA"/>
+      <!-- minor streets -->
+      <g stroke="#F8F5EC" stroke-width="1.6" fill="none" stroke-linecap="round">
+        <path d="M250 18l-10 70l-24 56M330 22l-14 62l-6 54l-26 44"/>
+        <path d="M120 40l12 90l40 70M360 70l-70 24l-110 18l-90 30"/>
+        <path d="M40 120l110-14l110 4l100 30M200 20l40 4l78 22M18 160l86-8l96 6l110 6"/>
+        <path d="M300 160l50 20l40 4M96 60l30 4l40-14"/>
+      </g>
+      <!-- main roads -->
+      <g stroke="#FBF9F3" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M298 14L292 54L270 114L252 150L234 196"/>
+        <path d="M376 56L318 74L262 80L206 78L136 104L76 140L20 166"/>
+        <path d="M330 4L338 100L318 170L330 230"/>
+        <path d="M146 6L158 72L174 130L196 198"/>
+        <path d="M8 90L100 88L190 130L270 150L390 150"/>
+      </g>
+      <!-- river Thames -->
+      <path d="M-12 190C18 212 26 254 78 250S140 198 198 208S262 236 298 210S346 176 402 198"
+            fill="none" stroke="#C3D5D5" stroke-width="19" stroke-linecap="round"/>
+      <path d="M-12 190C18 212 26 254 78 250S140 198 198 208S262 236 298 210S346 176 402 198"
+            fill="none" stroke="#D2E1E0" stroke-width="12" stroke-linecap="round"/>
+    </symbol>
+
+  </defs>
+</svg>
+
+<div class="board">
+
+  <div class="bhead">
+    <h1>cutline <em>/</em> Direction A &mdash; Strip map</h1>
+    <p>Round 2 &nbsp;&middot;&nbsp; Ink, paper, cerise signal &nbsp;&middot;&nbsp; Bricolage numerals &middot; Instrument Sans &middot; DM Mono times</p>
+  </div>
+
+  <div class="row">
+
+    <!-- 01 HOME -->
+    <figure class="slot">
+      <div class="frame"><div class="phone home">
+        <div class="cam"></div>
+        <div class="sb"><span>9:41</span><svg viewBox="0 0 64 14" fill="none" stroke="currentColor"><use href="#sbi"/></svg></div>
+
+        <div class="mapbox">
+          <svg class="m" viewBox="0 0 390 330" preserveAspectRatio="xMidYMin slice">
+            <use href="#basemap" width="390" height="300"/>
+            <rect y="300" width="390" height="30" fill="#EAE5D8"/>
+            <!-- you -->
+            <circle cx="262" cy="132" r="30" fill="#F0245E" opacity=".12"/>
+            <circle cx="262" cy="132" r="17" fill="#F0245E" opacity=".2"/>
+            <circle cx="262" cy="132" r="7.5" fill="#F0245E" stroke="#FCFAF5" stroke-width="3"/>
+            <text x="240" y="112" text-anchor="end" font-family="Instrument Sans" font-size="11" font-weight="600" fill="#0E1116" paint-order="stroke" stroke="#EAE5D8" stroke-width="4">Nag's Head</text>
+            <!-- saved places pinned on the map -->
+            <g font-family="Instrument Sans" font-size="11" font-weight="700" fill="#F3EFE6" text-anchor="middle">
+              <g transform="translate(196 196)"><rect x="-27" y="-30" width="54" height="22" rx="6" fill="#0E1116"/><path d="M-5 -9L0 -2L5 -9z" fill="#0E1116"/><text y="-15">Home</text></g>
+              <g transform="translate(340 232)"><rect x="-27" y="-30" width="54" height="22" rx="6" fill="#0E1116"/><path d="M-5 -9L0 -2L5 -9z" fill="#0E1116"/><text y="-15">Work</text></g>
+            </g>
+          </svg>
+          <div class="top"><span class="wm-s"><span class="c">cut</span><span class="l">line</span></span></div>
+          <div class="live"><s></s>Mildmay: reduced service tonight</div>
+          <div class="recenter"><svg class="ic"><use href="#i-target"/></svg></div>
+        </div>
+
+        <div class="body">
+          <div class="sec-h"><span class="cap">Saved</span></div>
+          <div class="chips">
+            <div class="ch"><svg class="ic sm"><use href="#i-home"/></svg>Home</div>
+            <div class="ch"><svg class="ic sm"><use href="#i-work"/></svg>Work</div>
+            <div class="ch add"><svg class="ic sm"><use href="#i-plus"/></svg>Add</div>
+          </div>
+          <div class="sec-h"><span class="cap">Recent</span></div>
+          <div class="recent">
+            <div class="it"><div class="ri"><svg class="ic sm"><use href="#i-clock"/></svg></div><div><b>Kew Gardens</b><span>Richmond</span></div></div>
+            <div class="it"><div class="ri"><svg class="ic sm"><use href="#i-clock"/></svg></div><div><b>Hackney Central</b><span>Mare Street, Hackney</span></div></div>
+          </div>
+        </div>
+
+        <div class="dock">
+          <div class="from"><span class="dot"></span><span>From <b>Current location</b> &middot; Nag's Head</span></div>
+          <div class="field"><svg class="ic lg"><use href="#i-search"/></svg><span class="q">Where to?</span><span class="caret"></span></div>
+          <div class="seg"><div class="on">Now</div><div><svg class="ic sm"><use href="#i-cal"/></svg>Later</div></div>
+        </div>
+        <div class="gesture"></div>
+      </div></div>
+      <figcaption class="cap-b"><b>01</b>Open / Home <span>Where to? under the thumb</span></figcaption>
+    </figure>
+
+    <!-- 02 RESULTS -->
+    <figure class="slot">
+      <div class="frame"><div class="phone res">
+        <div class="cam"></div>
+        <div class="sb"><span>9:41</span><svg viewBox="0 0 64 14" fill="none" stroke="currentColor"><use href="#sbi"/></svg></div>
+
+        <div class="hdr">
+          <div class="back"><svg class="ic"><use href="#i-back"/></svg></div>
+          <div class="route"><i></i><div>Nag's Head, Holloway</div><div>Kew Gardens</div></div>
+          <div class="timechip">Sat <span class="tm">10:00</span><svg class="ic sm"><use href="#i-chev"/></svg></div>
+        </div>
+
+        <div class="prefs"><div class="on">Ride less</div><div>Arrive sooner</div><div>Fewest changes</div><div>Balanced</div></div>
+
+        <div class="scroll">
+          <div class="hero">
+            <div class="hn"><span class="big">8</span><span class="bu">min riding</span></div>
+            <div class="arr">Arrive <span class="tm">10:58</span>&ensp;&middot;&ensp;53 min</div>
+            <div class="strip"><div class="r" style="flex:7"></div><div class="t" style="flex:42"><span class="bk ok"><i><svg><use href="#i-check"/></svg></i></span></div><div class="r" style="flex:1"></div><div class="end"></div></div>
+            <div class="sl"><span style="flex:7">7 min</span><span class="c" style="flex:42">Mildmay 42 min</span><span style="flex:1"></span><span style="width:14px;min-width:14px"></span></div>
+            <div class="times">
+              <div class="lv"><span class="cap">Leave by</span><b>10:05</b></div>
+              <div class="tr"><span class="lchip"><u></u>Mildmay</span><span class="t2">Departs <span class="tm">10:14</span> from Highbury &amp; Islington</span></div>
+            </div>
+            <div class="bk ok"><i><svg><use href="#i-check"/></svg></i>Allowed, weekend service</div>
+          </div>
+
+          <div class="alts">
+            <span class="cap">Other ways</span>
+            <div class="alt">
+              <div class="l1"><span class="n">8</span><span class="u">min riding</span><span class="a">Arrive <span class="tm">11:28</span></span></div>
+              <div class="l2">Later Mildmay <span>&middot; leave <span class="tm">10:35</span></span></div>
+              <div class="strip"><div class="r" style="flex:7"></div><div class="t" style="flex:42"><span class="bk ok"><i><svg><use href="#i-check"/></svg></i></span></div><div class="r" style="flex:1"></div><div class="end"></div></div>
+            </div>
+            <div class="alt">
+              <div class="l1"><span class="n">71</span><span class="u">min riding</span><span class="a">Arrive <span class="tm">11:11</span></span></div>
+              <div class="l2">Cycle all the way <span>&middot; 17 km, no train</span></div>
+              <div class="strip"><div class="r" style="flex:1"></div><div class="end"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cta"><span>See the route</span><svg class="ic lg"><use href="#i-arrow"/></svg></div>
+        <div class="gesture"></div>
+      </div></div>
+      <figcaption class="cap-b"><b>02</b>Results <span>Preference on top, strip on every row</span></figcaption>
+    </figure>
+
+    <!-- 03 ROUTE DETAIL -->
+    <figure class="slot">
+      <div class="frame"><div class="phone det">
+        <div class="cam"></div>
+        <div class="sb"><span>10:02</span><svg viewBox="0 0 64 14" fill="none" stroke="currentColor"><use href="#sbi"/></svg></div>
+
+        <div class="mapbox">
+          <svg viewBox="0 32 390 236" preserveAspectRatio="xMidYMid slice">
+            <use href="#basemap" width="390" height="300"/>
+            <!-- train: solid ink on a paper casing -->
+            <path d="M214 124C176 112 138 120 114 144S80 170 72 190" fill="none" stroke="#FBF9F3" stroke-width="12" stroke-linecap="round"/>
+            <path d="M214 124C176 112 138 120 114 144S80 170 72 190" fill="none" stroke="#0E1116" stroke-width="6" stroke-linecap="round"/>
+            <path d="M214 124C176 112 138 120 114 144S80 170 72 190" fill="none" stroke="#FBF9F3" stroke-width="3" stroke-dasharray="0 26" stroke-dashoffset="-13" stroke-linecap="round"/>
+            <!-- rides: dashed cerise -->
+            <path d="M264 84Q252 98 214 124" fill="none" stroke="#FBF9F3" stroke-width="10" stroke-linecap="round"/>
+            <path d="M264 84Q252 98 214 124" fill="none" stroke="#F0245E" stroke-width="5" stroke-dasharray="8 6"/>
+            <path d="M72 190L58 204" fill="none" stroke="#FBF9F3" stroke-width="10" stroke-linecap="round"/>
+            <path d="M72 190L58 204" fill="none" stroke="#F0245E" stroke-width="5" stroke-dasharray="4 5"/>
+            <!-- nodes -->
+            <circle cx="264" cy="84" r="8.5" fill="#F0245E" stroke="#FCFAF5" stroke-width="3.5"/>
+            <circle cx="214" cy="124" r="7" fill="#FCFAF5" stroke="#0E1116" stroke-width="4"/>
+            <circle cx="72" cy="190" r="7" fill="#FCFAF5" stroke="#0E1116" stroke-width="4"/>
+            <circle cx="58" cy="204" r="6.5" fill="#F0245E" stroke="#0E1116" stroke-width="3.5"/>
+            <g font-family="Instrument Sans" font-size="11" font-weight="600" fill="#0E1116" paint-order="stroke" stroke="#EAE5D8" stroke-width="4.5" stroke-linejoin="round">
+              <text x="276" y="80">Holloway</text>
+              <text x="226" y="148">Highbury &amp; Islington</text>
+              <text x="72" y="226">Kew Gardens</text>
+            </g>
+          </svg>
+          <div class="back"><svg class="ic"><use href="#i-back"/></svg></div>
+          <div class="mleg"><span><i class="d"></i>Ride</span><span><i class="s"></i>Train</span></div>
+        </div>
+
+        <div class="sheet">
+          <div class="sh">
+            <div class="lb"><span class="cap">Leave by</span><b>10:05</b></div>
+            <div class="rt"><b>8 min riding</b><span>Arrive <span class="tm">10:58</span> &middot; 53 min</span></div>
+          </div>
+
+          <div class="step ride first">
+            <span class="nd sig"></span>
+            <div class="sr"><b>Ride to Highbury &amp; Islington</b><span class="tm">10:05</span></div>
+            <div class="ss"><strong>7 min</strong> &middot; 1.6 km</div>
+          </div>
+          <div class="step walk">
+            <span class="nd"></span>
+            <div class="sr"><b>Wheel your bike in</b><span class="tm">10:12</span></div>
+            <div class="ss">Station entrance to platform</div>
+          </div>
+          <div class="step train">
+            <span class="nd"></span>
+            <div class="trainbox">
+              <div class="sr"><b><i class="sq"></i>Mildmay &rarr; Richmond</b><span class="tm">10:14</span></div>
+              <div class="meta">Highbury &amp; Islington to Kew Gardens &middot; 15 stops &middot; arrive <span class="tm">10:56</span></div>
+              <div class="rule"><span class="bk ok"><i><svg><use href="#i-check"/></svg></i>Bikes allowed (weekend)</span></div>
+              <div class="prov"><span>Source: TfL Overground bike rules &middot; checked 2 Nov 2026</span><svg class="ic sm"><use href="#i-chevr"/></svg></div>
+            </div>
+          </div>
+          <div class="step walk">
+            <span class="nd"></span>
+            <div class="sr"><b>Leave Kew Gardens station</b><span class="tm">10:56</span></div>
+            <div class="ss">Wheel your bike out</div>
+          </div>
+          <div class="step ride last">
+            <span class="nd end"></span>
+            <div class="sr"><b>Ride to Kew Gardens gate</b><span class="tm">10:57</span></div>
+            <div class="ss"><strong>1 min</strong> &middot; arrive <span class="tm">10:58</span></div>
+          </div>
+        </div>
+        <div class="cta"><span>Open first ride in Maps</span><svg class="ic lg"><use href="#i-ext"/></svg></div>
+        <div class="gesture"></div>
+      </div></div>
+      <figcaption class="cap-b"><b>03</b>Route detail <span>The strip, turned vertical</span></figcaption>
+    </figure>
+
+    <!-- 04 PLAN AHEAD -->
+    <figure class="slot">
+      <div class="frame"><div class="phone plan">
+        <div class="cam"></div>
+        <div class="sb on-dark"><span>9:41</span><svg viewBox="0 0 64 14" fill="none" stroke="currentColor"><use href="#sbi"/></svg></div>
+
+        <div class="mapbox"><svg viewBox="0 0 390 300" preserveAspectRatio="xMidYMin slice"><use href="#basemap" width="390" height="300"/></svg></div>
+        <div class="scrim"></div>
+        <div class="ctx">
+          <svg class="ic" style="color:var(--sig)"><use href="#i-pin"/></svg>
+          <div class="rr">Holloway &rarr; Kew Gardens</div>
+        </div>
+
+        <div class="sheet">
+          <div class="grab"></div>
+          <h2>When are you going?</h2>
+          <div class="sub">Each time shows if your bike can travel.</div>
+
+          <div class="picks">
+            <div class="pk"><span class="d">Today</span><b>Now</b><span class="bk ok"><i><svg><use href="#i-check"/></svg></i>Allowed</span></div>
+            <div class="pk"><span class="d">Tonight</span><b class="tm">18:00</b><span class="bk no"><i><svg><use href="#i-slash"/></svg></i>No bikes</span></div>
+            <div class="pk"><span class="d">Tomorrow</span><b class="tm">08:00</b><span class="bk no"><i><svg><use href="#i-slash"/></svg></i>No bikes</span></div>
+            <div class="pk on"><span class="d">Saturday</span><b class="tm">10:00</b><span class="bk ok"><i><svg><use href="#i-check"/></svg></i>Allowed</span></div>
+            <div class="pk"><span class="d">Sunday</span><b class="tm">10:00</b><span class="bk ok"><i><svg><use href="#i-check"/></svg></i>Allowed</span></div>
+            <div class="pk more"><svg class="ic sm"><use href="#i-cal"/></svg><b>Pick a date</b></div>
+          </div>
+
+          <div class="tl-h"><b>Sat 7 Nov</b><span class="cap">Fine-tune time</span></div>
+          <div class="timerow">
+            <div class="drum">
+              <div class="col"><span>09</span><span class="sel">10</span><span>11</span></div>
+              <div class="colon">:</div>
+              <div class="col"><span>45</span><span class="sel">00</span><span>15</span></div>
+            </div>
+            <div class="mode"><div class="on">Leave after</div><div>Arrive by</div></div>
+          </div>
+
+          <div class="reas"><span class="bk ok"><i><svg><use href="#i-check"/></svg></i></span><span>No peak-hour bike ban on the Mildmay on Saturday at 10:00.</span></div>
+        </div>
+        <div class="cta"><span>Show routes for Sat 10:00</span><svg class="ic lg"><use href="#i-arrow"/></svg></div>
+        <div class="gesture"></div>
+      </div></div>
+      <figcaption class="cap-b"><b>04</b>Plan ahead <span>Every quick pick shows its bike status</span></figcaption>
+    </figure>
+
+    <!-- 05 BLOCKED -->
+    <figure class="slot">
+      <div class="frame"><div class="phone blk">
+        <div class="cam"></div>
+        <div class="sb"><span>8:15</span><svg viewBox="0 0 64 14" fill="none" stroke="currentColor"><use href="#sbi"/></svg></div>
+
+        <div class="hdr">
+          <div class="back"><svg class="ic"><use href="#i-back"/></svg></div>
+          <div class="route"><i></i><div>Nag's Head, Holloway</div><div>Hackney, Mare Street</div></div>
+          <div class="timechip">Mon <span class="tm">08:15</span><svg class="ic sm"><use href="#i-chev"/></svg></div>
+        </div>
+
+        <div class="bcol">
+          <div class="bhd">
+            <span class="bk no"><i><svg><use href="#i-slash"/></svg></i>Not allowed right now</span>
+            <h2>No bikes until 09:30</h2>
+            <p>Weekday rush hour on the Overground: <b>07:30&ndash;09:30</b> and <b>16:00&ndash;19:00</b>. Three Mildmay trains fall inside it.</p>
+          </div>
+
+          <div class="tlc">
+            <svg viewBox="0 0 334 126" aria-label="Timeline 07:00 to 10:30 with the no-bike window 07:30 to 09:30 hatched">
+              <!-- you now / first train -->
+              <text x="119" y="14" text-anchor="middle" font-family="Instrument Sans" font-size="12" font-weight="700" fill="#0E1116">08:15 now</text>
+              <path d="M119 22V50" stroke="#F0245E" stroke-width="3"/>
+              <text x="240" y="14" text-anchor="middle" font-family="Instrument Sans" font-size="12" font-weight="700" fill="#0E1116">09:31 first train</text>
+              <path d="M240 22V50" stroke="#0E1116" stroke-width="3"/>
+              <!-- strip: solid = train allowed, hatched = banned -->
+              <rect x="0" y="52" width="48" height="14" rx="2" fill="#0E1116"/>
+              <rect x="48" y="52" width="190.6" height="14" fill="url(#hatch)" stroke="#0E1116" stroke-width="1.5"/>
+              <rect x="238.6" y="52" width="95.4" height="14" rx="2" fill="#0E1116"/>
+              <circle cx="119" cy="59" r="7.5" fill="#F0245E" stroke="#FCFAF5" stroke-width="3"/>
+              <circle cx="240" cy="59" r="7" fill="#FCFAF5" stroke="#0E1116" stroke-width="3.5"/>
+              <!-- banned verdict pinned on the hatched segment -->
+              <rect x="152" y="46" width="84" height="26" rx="13" fill="#FCFAF5" stroke="#0E1116" stroke-width="1.5"/>
+              <rect x="158" y="50" width="18" height="18" rx="4.5" fill="#0E1116"/>
+              <path d="M163.5 55.5l7 7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+              <text x="181" y="64" font-family="Instrument Sans" font-size="12.5" font-weight="700" fill="#0E1116">No bikes</text>
+              <!-- trains -->
+              <g stroke="#0E1116" stroke-width="2" stroke-linecap="round"><path d="M135 72v8M140 72v8M143.5 72v8"/></g>
+              <text x="139" y="96" text-anchor="middle" font-family="Instrument Sans" font-size="12" font-weight="600" fill="#363C46">08:25 &#183; 08:28 &#183; 08:30</text>
+              <!-- axis -->
+              <g font-family="Instrument Sans" font-size="12" font-weight="600" fill="#5F6670"><text x="48" y="120" text-anchor="middle">07:30</text><text x="238.6" y="120" text-anchor="middle">09:30</text></g>
+              <g stroke="#0E1116" stroke-width="2"><path d="M48 102v6M238.6 102v6"/></g>
+            </svg>
+            <div class="tn">Trains outside the window are solid. Hatched means no bikes.</div>
+          </div>
+
+          <div class="opts">
+            <span class="cap">Instead</span>
+            <div class="opt rec">
+              <span class="tag">Best for Ride less</span>
+              <div class="h"><b>Leave <span class="tm">09:20</span> for the <span class="tm">09:31</span></b><svg class="ic"><use href="#i-chevr"/></svg></div>
+              <div class="d">Mildmay to Hackney Central, first train you can take</div>
+              <div class="strip"><div class="r" style="flex:7"></div><div class="t" style="flex:9"><span class="bk ok"><i><svg><use href="#i-check"/></svg></i></span></div><div class="r" style="flex:2"></div><div class="end"></div></div>
+              <div class="f">9 min riding <span>Arrive <b class="tm">09:42</b></span></div>
+            </div>
+            <div class="opt">
+              <div class="h"><b>Ride all the way</b><svg class="ic"><use href="#i-chevr"/></svg></div>
+              <div class="d">Leave now &middot; no train, no rules to check</div>
+              <div class="strip"><div class="r" style="flex:1"></div><div class="end"></div></div>
+              <div class="f">22 min riding <span>Arrive <b class="tm">08:37</b></span></div>
+            </div>
+          </div>
+        </div>
+        <div class="gesture"></div>
+      </div></div>
+      <figcaption class="cap-b"><b>05</b>Blocked by peak hours <span>The ban drawn on the strip, then two ways on</span></figcaption>
+    </figure>
+
+  </div><!-- /row -->
+
+  <!-- BRAND PANEL -->
+  <section class="brand">
+
+    <div class="b-wm">
+      <div>
+        <div class="b-h"><span>Wordmark</span><span>The cut line</span></div>
+        <div class="wm-l"><span class="c">cut</span><span class="l">line</span></div>
+      </div>
+      <div>
+        <div class="voice">Less riding. Same bike.<br><em>A straight answer.</em></div>
+        <div class="sub">Dashed is the ride. Solid is the train. Every screen is drawn the same way.</div>
+      </div>
+    </div>
+
+    <div class="b-icons">
+      <div class="b-h"><span>App icon</span></div>
+      <div class="icons">
+        <svg width="104" height="104" viewBox="0 0 104 104"><rect width="104" height="104" rx="28" fill="#0E1116"/>
+          <path d="M14 52H44" stroke="#F0245E" stroke-width="9" stroke-dasharray="8 6"/>
+          <path d="M50 52H72" stroke="#F3EFE6" stroke-width="9"/>
+          <circle cx="82" cy="52" r="7.5" fill="#0E1116" stroke="#F3EFE6" stroke-width="5.5"/></svg>
+        <svg width="72" height="72" viewBox="0 0 104 104"><circle cx="52" cy="52" r="52" fill="#F0245E"/>
+          <path d="M14 52H44" stroke="#0E1116" stroke-width="9" stroke-dasharray="8 6"/>
+          <path d="M50 52H72" stroke="#0E1116" stroke-width="9"/>
+          <circle cx="82" cy="52" r="7.5" fill="#F0245E" stroke="#0E1116" stroke-width="5.5"/></svg>
+      </div>
+      <span class="cap" style="text-align:center">Squircle &middot; adaptive</span>
+    </div>
+
+    <div>
+      <div class="b-h"><span>Palette</span></div>
+      <div class="pal">
+        <div class="sw tall" style="background:#F0245E;color:#fff"><b>Cerise</b><span>#F0245E<br>You, riding. Nothing else.</span></div>
+        <div class="sw" style="background:#0E1116;color:#F3EFE6"><b>Ink</b><span>#0E1116</span></div>
+        <div class="sw" style="background:#F3EFE6;color:#0E1116"><b>Paper</b><span>#F3EFE6</span></div>
+        <div class="sw" style="background:#17744F;color:#fff"><b>Allowed</b><span>#17744F</span></div>
+        <div class="sw" style="background:#A5600A;color:#fff"><b>Care</b><span>#A5600A</span></div>
+      </div>
+      <div class="pal-note">Cerise is never a warning. Disruption is ink with amber; blocked is ink.</div>
+    </div>
+
+    <div class="type">
+      <div class="b-h"><span>Type</span></div>
+      <div class="aa">Aa 8<small>Bricolage Grotesque 800. Wordmark and hero numerals only.</small></div>
+      <div class="row2"><small>Instrument Sans &middot; interface</small><span class="s1">Ride to Highbury &amp; Islington</span></div>
+      <div class="row2"><small>DM Mono &middot; clock times only</small><span class="s2">10:14 &rarr; 10:56</span></div>
+    </div>
+
+    <div>
+      <div class="b-h"><span>Bike status</span><span>4 states</span></div>
+      <div class="keyl">
+        <div class="k"><span class="bk ok"><i><svg><use href="#i-check"/></svg></i>Allowed</span><span>Rule confirmed for this train and time.</span></div>
+        <div class="k"><span class="bk care"><i></i>Allowed, space not guaranteed</span><span>Thameslink from Kentish Town.</span></div>
+        <div class="k"><span class="bk maybe"><i><svg><use href="#i-tilde"/></svg></i>Unconfirmed</span><span>Time estimated, rule not checked. Ranked below confirmed.</span></div>
+        <div class="k"><span class="bk no"><i><svg><use href="#i-slash"/></svg></i>Not allowed</span><span>Always with the reason: no bikes on the Overground 07:30&ndash;09:30, 16:00&ndash;19:00.</span></div>
+      </div>
+    </div>
+
+  </section>
+</div>
+</body>
+</html>

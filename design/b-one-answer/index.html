@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cutline — Direction B · One answer · Round 2</title>
+<meta name="viewport" content="width=1600">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,300..600&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   CUTLINE · Direction B · "One answer" · Round 2
+   Structure: tokens → shared bits → one block per screen → brand panel
+   Rules: 3-step type scale (answer / detail / label), nothing under 12px
+   in a phone (11px only for map labels), no italics, no tints.
+   Brand colour (damson) is separate from status colours and from line colours.
+   ===================================================================== */
+:root{
+  --paper:#F3EFE8;      /* limestone page */
+  --surface:#E8E2D8;    /* putty: quiet surfaces */
+  --line:#D8D0C3;       /* hairlines */
+  --line-2:#BDB3A3;     /* control outlines */
+  --ink:#1F1A24;
+  --ink-2:#4B4452;      /* secondary text, 8:1 on paper */
+  --ink-3:#655D6C;      /* tertiary text, 5.5:1 on paper */
+  --damson:#43255F;     /* the brand: the line itself */
+  --damson-wash:#E9E0EF;
+  /* bike-permission state system: colour + shape + word */
+  --ok:#17733F;    --ok-wash:#DCEEE2;     /* allowed: filled circle, tick */
+  --space:#2B5A9E; --space-wash:#DDE7F5;  /* allowed, space not guaranteed: outlined square, tick */
+  --maybe:#9A5800; --maybe-wash:#F8E8C6;  /* unconfirmed: dashed diamond, ? */
+  --no:#B3261E;    --no-wash:#F7DDD9;     /* not allowed: octagon, bar */
+  /* real line colour = data, never brand */
+  --mildmay:#0B72C4;
+  --serif:'Newsreader',Georgia,'Times New Roman',serif;
+  --sans:'Instrument Sans','Helvetica Neue',Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#DAD5CE}
+body{font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased}
+
+/* ---------- board ---------- */
+.board{position:relative;width:1600px;height:1176px;background:#DAD5CE;overflow:hidden}
+.bh{position:absolute;top:22px;left:40px;right:40px;height:40px;display:flex;justify-content:space-between;align-items:center}
+.bh .l{display:flex;align-items:center;gap:12px;font-size:26px;font-weight:600;letter-spacing:-.03em;color:var(--ink)}
+.bh .l small{font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);font-weight:600;margin-left:10px}
+.bh .r{font-size:12.5px;letter-spacing:.1em;color:var(--ink-2);text-transform:uppercase;font-weight:600}
+.row{position:absolute;top:84px;left:40px;display:flex;gap:38.75px}
+.fig{margin:0;width:273px}
+figcaption{margin-top:16px;font-size:14px;color:var(--ink);font-weight:600;line-height:1.3}
+figcaption b{color:var(--damson);margin-right:8px;letter-spacing:.04em}
+figcaption span{display:block;margin-top:3px;font-weight:400;font-size:13px;color:var(--ink-2);line-height:1.35}
+.flow{position:absolute;left:0;top:0;pointer-events:none}
+.flow text{font-family:var(--sans);font-size:12.5px;font-weight:600;fill:#4B4452}
+.ph{position:relative;width:273px;height:591px}
+.screen{position:absolute;left:0;top:0;width:390px;height:844px;overflow:hidden;background:var(--paper);
+  border-radius:44px;transform:scale(.7);transform-origin:0 0;
+  box-shadow:0 0 0 7px #17140f,0 26px 40px -22px rgba(30,25,18,.45);font-family:var(--sans);color:var(--ink)}
+
+/* ---------- shared phone bits ---------- */
+.sb{position:absolute;top:0;left:0;right:0;height:40px;padding:13px 26px 0 28px;display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;z-index:6}
+.sb svg{display:block}
+.cam{position:absolute;top:13px;left:50%;margin-left:-7px;width:14px;height:14px;border-radius:50%;background:#14110e;z-index:7}
+.gest{position:absolute;bottom:9px;left:50%;margin-left:-62px;width:124px;height:4.5px;border-radius:3px;background:var(--ink);opacity:.85;z-index:7}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.g{width:20px;height:20px;flex:none;display:block}
+/* type scale: answer (serif) / detail (sans) / label (sans caps) */
+.lab{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;color:var(--ink-2)}
+.ans-t{font-family:var(--serif);font-weight:420;letter-spacing:-.02em;line-height:1.06;margin:0}
+.ans-t b{font-weight:600;color:var(--damson)}
+.num{font-variant-numeric:tabular-nums}
+.lc{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;background:var(--mildmay);color:#fff;font-size:12.5px;font-weight:700;letter-spacing:.01em;flex:none}
+/* permission state: glyph + word, always together */
+.stt{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 13px 0 6px;border-radius:16px;font-size:14.5px;font-weight:700;white-space:nowrap}
+.stt.ok{color:var(--ok);background:var(--ok-wash)}
+.stt.space{color:var(--space);background:var(--space-wash)}
+.stt.maybe{color:var(--maybe);background:var(--maybe-wash)}
+.stt.no{color:var(--no);background:var(--no-wash)}
+.t-ok{color:var(--ok)}.t-space{color:var(--space)}.t-maybe{color:var(--maybe)}.t-no{color:var(--no)}
+.seg{display:flex;background:var(--surface);border-radius:16px;padding:4px;height:50px}
+.seg>div{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:15.5px;color:var(--ink-2);border-radius:12px}
+.seg>div.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(31,26,36,.18)}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;height:56px;border-radius:18px;background:var(--damson);color:#fff;font-size:16px;font-weight:700;letter-spacing:-.005em;position:absolute;left:20px;right:20px;bottom:38px}
+.appbar{position:absolute;top:40px;left:6px;right:18px;height:56px;display:flex;align-items:center;gap:2px;z-index:3}
+.appbar .ib{width:48px;height:48px;display:grid;place-items:center}
+.appbar .ib svg{width:23px;height:23px}
+.appbar .t b{display:block;font-size:15.5px;font-weight:600;letter-spacing:-.005em}
+.appbar .t span{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--ink-2);margin-top:1px}
+.appbar .t .when{color:var(--damson);font-weight:700}
+.appbar .t svg.i{width:14px;height:14px}
+
+/* =====================================================================
+   01 · HOME  (no greeting; live disruption first; big places in thumb zone)
+   ===================================================================== */
+.s-home .live{position:absolute;top:40px;left:0;right:0;height:56px;background:var(--ink);color:#fff;display:flex;align-items:center;gap:10px;padding:0 18px 0 20px;font-size:14.5px;font-weight:600}
+.s-home .live .lv{display:flex;align-items:center;gap:6px;font-size:12px;letter-spacing:.1em;font-weight:700;color:#F5C25B}
+.s-home .live .lv i{width:8px;height:8px;border-radius:50%;background:#F5C25B}
+.s-home .live .tx{flex:1}
+.s-home .map{position:absolute;top:108px;left:16px;width:358px;height:224px;border-radius:22px;overflow:hidden}
+.s-home .map svg{display:block}
+.s-home .map .from{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:7px;height:34px;padding:0 13px 0 10px;border-radius:17px;background:var(--paper);box-shadow:0 1px 4px rgba(31,26,36,.22);font-size:13.5px;color:var(--ink-2)}
+.s-home .map .from svg{width:17px;height:17px;color:var(--damson)}
+.s-home .map .from b{color:var(--ink);font-weight:700}
+.s-home .recents{position:absolute;left:20px;right:20px;top:348px}
+.s-home .rc{display:flex;align-items:center;gap:14px;height:52px;border-top:1px solid var(--line)}
+.s-home .recents .lab{margin-bottom:6px;display:block}
+.s-home .rc svg{color:var(--ink-3);width:19px;height:19px}
+.s-home .rc b{font-size:16.5px;font-weight:500}
+.s-home .rc span{margin-left:auto;font-size:13px;color:var(--ink-3)}
+.s-home .places{position:absolute;left:20px;right:20px;top:566px;display:flex;gap:12px}
+.s-home .pl{flex:1;height:84px;border-radius:20px;background:var(--surface);display:flex;align-items:center;gap:12px;padding:0 14px}
+.s-home .pl .c{width:46px;height:46px;border-radius:50%;background:var(--paper);display:grid;place-items:center;color:var(--damson);flex:none}
+.s-home .pl .c svg{width:22px;height:22px}
+.s-home .pl b{display:block;font-size:17px;font-weight:700}
+.s-home .pl span{font-size:13px;color:var(--ink-2)}
+.s-home .pl.empty{background:transparent;border:1.5px dashed var(--line-2)}
+.s-home .pl.empty .c{background:var(--surface)}
+.s-home .dock{position:absolute;left:20px;right:20px;bottom:38px}
+.s-home .bar{margin-top:12px;height:70px;border-radius:24px;background:var(--damson);color:#fff;display:flex;align-items:center;gap:14px;padding:0 24px}
+.s-home .bar svg{width:24px;height:24px;stroke-width:2}
+.s-home .bar .t{font-size:21px;font-weight:600;letter-spacing:-.01em;flex:1}
+.s-home .bar .h{font-size:13px;opacity:.8}
+
+/* =====================================================================
+   02 · RESULTS  (the answer; four preference chips; the diagram is the hero)
+   ===================================================================== */
+.s-res .prefs{position:absolute;left:20px;right:20px;top:104px;display:flex;gap:7px}
+.s-res .pc{flex:1;height:50px;border-radius:14px;border:1.5px solid var(--line-2);display:flex;align-items:center;justify-content:center;text-align:center;font-size:13.5px;font-weight:600;line-height:1.15;color:var(--ink-2)}
+.s-res .pc.on{background:var(--damson);border-color:var(--damson);color:#fff}
+.s-res .ans{position:absolute;left:24px;right:24px;top:174px}
+.s-res .ans .ans-t{font-size:38px}
+.s-res .ans .stt{margin-top:14px}
+.s-res .rib{position:absolute;left:20px;top:316px;width:350px;height:122px;font-family:var(--sans)}
+.s-res .facts{position:absolute;left:20px;right:20px;top:458px;display:flex;border-top:1px solid var(--line);padding-top:12px}
+.s-res .facts div{flex:1}
+.s-res .facts div+div{padding-left:16px;border-left:1px solid var(--line)}
+.s-res .facts b{display:block;font-weight:700;font-size:26px;letter-spacing:-.02em;margin-top:2px}
+.s-res .facts div:first-child b{color:var(--damson);font-size:30px;margin-top:0}
+.s-res .alts{position:absolute;left:20px;right:20px;top:548px}
+.s-res .alts .lab{display:block;margin-bottom:6px}
+.s-res .alt{display:flex;align-items:center;gap:12px;height:62px;border-top:1px solid var(--line)}
+.s-res .alt>svg{color:var(--ink-2);width:22px;height:22px}
+.s-res .alt .m{flex:1}
+.s-res .alt b{display:block;font-size:15.5px;font-weight:700}
+.s-res .alt .m span{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2);margin-top:2px}
+.s-res .alt .m span svg.g{width:16px;height:16px}
+.s-res .alt .r{text-align:right}
+.s-res .alt .r strong{display:block;font-weight:700;font-size:15.5px}
+.s-res .alt .r span{font-size:13px;color:var(--ink-2)}
+
+/* =====================================================================
+   03 · ROUTE DETAIL
+   ===================================================================== */
+.s-route .map{position:absolute;left:0;top:0;width:390px;height:300px}
+.s-route .back{position:absolute;top:48px;left:14px;width:44px;height:44px;border-radius:50%;background:var(--paper);display:grid;place-items:center;box-shadow:0 1px 5px rgba(31,26,36,.25);z-index:4}
+.s-route .sheet{position:absolute;left:0;right:0;top:268px;bottom:0;background:var(--paper);border-radius:26px 26px 0 0;padding:18px 24px 0;box-shadow:0 -6px 16px -8px rgba(31,26,36,.2)}
+.s-route .lv{display:flex;justify-content:space-between;align-items:flex-end}
+.s-route .lv .big{font-size:40px;font-weight:700;letter-spacing:-.03em;line-height:1;display:block;margin-top:2px}
+.s-route .lv .rt{text-align:right;padding-bottom:3px}
+.s-route .lv .rt b{display:block;font-weight:700;font-size:19px;letter-spacing:-.01em}
+.s-route .lv .rt span{font-size:13px;color:var(--ink-2)}
+.s-route .tl{margin-top:18px}
+.s-route .st{position:relative;padding:0 0 13px 44px}
+.s-route .st::before{content:"";position:absolute;left:10px;top:26px;bottom:2px;width:4px;border-radius:2px;background:var(--line-2)}
+.s-route .st.ride::before{background:repeating-linear-gradient(to bottom,var(--damson) 0 6px,transparent 6px 11px)}
+.s-route .st.train::before{background:var(--mildmay);width:6px;left:9px}
+.s-route .st:last-child{padding-bottom:0}
+.s-route .st:last-child::before{display:none}
+.s-route .node{position:absolute;left:-1px;top:0;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--paper);border:2px solid var(--damson);color:var(--damson)}
+.s-route .node svg{width:14px;height:14px;stroke-width:2.1}
+.s-route .node.f{background:var(--damson);color:#fff}
+.s-route .node.tr{background:var(--mildmay);border-color:var(--mildmay);color:#fff}
+.s-route .st .t{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:26px}
+.s-route .st h4{margin:0;font-size:16px;font-weight:700;letter-spacing:-.005em;display:flex;align-items:center;gap:8px}
+.s-route .st time{font-size:14px;font-weight:700;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.s-route .st p{margin:1px 0 0;font-size:13.5px;line-height:1.35;color:var(--ink-2)}
+.s-route .st a{display:inline-flex;align-items:center;gap:5px;color:var(--damson);font-weight:700;font-size:13.5px;margin-top:5px;text-decoration:none}
+.s-route .st a svg{width:15px;height:15px}
+.s-route .perm{margin-top:8px}
+.s-route .perm .stt{height:30px}
+.s-route .perm span{display:block;font-size:13px;color:var(--ink-2);margin-top:5px;line-height:1.35}
+.s-route .perm small{display:block;font-size:12.5px;color:var(--ink-2);margin-top:3px}
+.s-route .perm small u{text-decoration-color:var(--line-2);text-underline-offset:2px}
+
+/* =====================================================================
+   04 · PLAN AHEAD  (chips + one compact day/time row; Android pickers)
+   ===================================================================== */
+.s-plan .back-h{position:absolute;inset:0;background:var(--paper)}
+.s-plan .scrim{position:absolute;inset:0;background:rgba(31,26,36,.55);z-index:2}
+.s-plan .sheet{position:absolute;left:0;right:0;top:136px;bottom:0;background:var(--paper);border-radius:28px 28px 0 0;padding:12px 24px 0;z-index:3}
+.s-plan .grab{width:40px;height:4.5px;border-radius:3px;background:var(--line-2);margin:0 auto 20px}
+.s-plan .ans-t{font-size:32px}
+.s-plan .seg{margin-top:16px}
+.s-plan .lab{display:block;margin:26px 0 12px}
+.s-plan .chips{display:flex;flex-wrap:wrap;gap:8px}
+.s-plan .ch{height:46px;padding:0 16px;border-radius:14px;border:1.5px solid var(--line-2);display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600;color:var(--ink)}
+.s-plan .ch small{font-size:13px;font-weight:500;color:var(--ink-2)}
+.s-plan .ch.on{background:var(--damson);border-color:var(--damson);color:#fff}
+.s-plan .ch.on small{color:rgba(255,255,255,.82)}
+.s-plan .ch svg{width:18px;height:18px;stroke-width:2.4}
+.s-plan .fields{display:flex;gap:10px}
+.s-plan .fd{height:60px;border-radius:14px;border:1.5px solid var(--line-2);display:flex;align-items:center;gap:10px;padding:0 14px}
+.s-plan .fd.d{flex:1.5}.s-plan .fd.t{flex:1}
+.s-plan .fd>svg{color:var(--damson)}
+.s-plan .fd div{flex:1}
+.s-plan .fd small{display:block;font-size:12px;color:var(--ink-2);font-weight:600}
+.s-plan .fd b{display:block;font-size:17px;font-weight:700;margin-top:1px}
+.s-plan .fd .cv{width:18px;height:18px;color:var(--ink-3)}
+.s-plan .rules{margin-top:24px;display:flex;flex-direction:column;gap:16px}
+.s-plan .rl{display:flex;align-items:flex-start;gap:10px;font-size:14px;line-height:1.35;color:var(--ink)}
+.s-plan .rl svg.g{margin-top:1px}
+.s-plan .rl span{color:var(--ink-2)}
+
+/* =====================================================================
+   05 · BLOCKED BY PEAK HOURS  (reason, then two ways forward)
+   ===================================================================== */
+.s-block .body{position:absolute;left:24px;right:24px;top:114px}
+.s-block .ans-t{font-size:42px;margin-top:18px}
+.s-block .sub{font-size:15.5px;line-height:1.42;color:var(--ink-2);margin:18px 0 0}
+.s-block .quiet{margin-top:18px;font-size:13px;color:var(--ink-3);display:flex;align-items:center;gap:10px}
+.s-block .quiet s{font-variant-numeric:tabular-nums;text-decoration-color:var(--no);text-decoration-thickness:1.5px}
+.s-block .axis{display:block;margin-top:30px}
+.s-block .why{margin-top:10px;font-size:12.5px;color:var(--ink-2);line-height:1.4}
+.s-block .opts{position:absolute;left:20px;right:20px;bottom:38px;display:flex;flex-direction:column;gap:10px}
+.s-block .op{display:flex;align-items:center;gap:14px;height:82px;border-radius:22px;padding:0 20px}
+.s-block .op .ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none}
+.s-block .op .ic svg{width:23px;height:23px}
+.s-block .op .m{flex:1}
+.s-block .op b{display:block;font-weight:700;font-size:18px;letter-spacing:-.01em;line-height:1.15}
+.s-block .op span{display:block;font-size:13.5px;margin-top:3px}
+.s-block .op.main{background:var(--damson);color:#fff}
+.s-block .op.main .ic{background:rgba(255,255,255,.16)}
+.s-block .op.main span{color:rgba(255,255,255,.88)}
+.s-block .op.alt{border:1.5px solid var(--line-2);color:var(--ink)}
+.s-block .op.alt .ic{background:var(--damson-wash);color:var(--damson)}
+.s-block .op.alt span{color:var(--ink-2)}
+
+/* =====================================================================
+   BRAND PANEL
+   ===================================================================== */
+.brand{position:absolute;left:40px;right:40px;top:814px;height:352px;background:var(--paper);border-radius:26px;padding:22px 30px;display:grid;grid-template-columns:330px 410px 290px 1fr;column-gap:32px;overflow:hidden}
+.brand .col{position:relative;min-width:0}
+.brand .col+.col::before{content:"";position:absolute;left:-16px;top:0;bottom:0;width:1px;background:var(--line)}
+.brand .lab{margin-bottom:12px;display:block}
+.brand small.n{display:block;font-size:12.5px;color:var(--ink-2);line-height:1.35}
+.wm{display:flex;align-items:center;gap:12px}
+.wm .word{font-size:62px;line-height:1;letter-spacing:-.045em;font-weight:600;color:var(--ink);margin-top:-6px}
+.icons{display:flex;gap:14px;margin-top:22px;align-items:flex-end}
+.icons .ic{display:grid;place-items:center}
+.icons .sq{width:92px;height:92px;border-radius:30px;background:var(--damson)}
+.icons .sq2{width:92px;height:92px;border-radius:30px;background:var(--surface)}
+.icons .ci{width:76px;height:76px;border-radius:50%;background:var(--ink)}
+.icons small{display:block;font-size:12.5px;color:var(--ink-2);margin-top:7px;text-align:center}
+.small-row{display:flex;align-items:center;gap:16px;margin-top:16px}
+.small-row .ic{display:grid;place-items:center;border-radius:50%;background:var(--damson);color:#fff}
+.small-row span{font-size:12.5px;color:var(--ink-2)}
+.sw4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.sw4 i{display:block;height:42px;border-radius:12px}
+.sw4 b{display:block;font-size:13px;font-weight:700;margin-top:6px;line-height:1.2}
+.sw4 span{font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.sw4 i.gl{display:grid;place-items:center}
+.sub-l{font-size:12px;font-weight:600;color:var(--ink-2);letter-spacing:.06em;text-transform:uppercase;margin:12px 0 7px}
+.linedata{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--ink-2)}
+.ty .s{margin-bottom:10px}
+.ty .a{font-family:var(--serif);font-size:30px;line-height:1.06;letter-spacing:-.02em;font-weight:420}
+.ty .a b{font-weight:600;color:var(--damson)}
+.ty .b{font-size:16px;font-weight:600}
+.ty .c{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;color:var(--ink-2)}
+.ty small{display:block;font-size:12.5px;color:var(--ink-2);margin-top:4px}
+.voice{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.voice .lab{margin-bottom:6px}
+.voice p{margin:0;font-family:var(--serif);font-size:21px;line-height:1.15;letter-spacing:-.012em;color:var(--damson);font-weight:480}
+.tr .row2{display:flex;align-items:flex-start;gap:14px;margin-bottom:13px}
+.tr .row2 svg.g{width:34px;height:34px}
+.tr .row2 b{display:block;font-size:15.5px;font-weight:700;line-height:1.2}
+.tr .row2 span{font-size:13px;color:var(--ink-2);line-height:1.3;display:block;margin-top:2px}
+.tr .rule{font-size:13px;color:var(--ink-2);border-top:1px solid var(--line);padding-top:12px;line-height:1.4}
+</style>
+</head>
+<body>
+
+<!-- ===== shared SVG defs: icons, status glyphs, status bar, mark ===== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.5L12 4.5l8 7M6.2 10v9.5h11.6V10M10 19.5v-5h4v5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.6V12l3 2"/></symbol>
+  <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-bike" viewBox="0 0 24 24"><circle cx="6" cy="16" r="3.6"/><circle cx="18" cy="16" r="3.6"/><path d="M6 16h6.5L9.6 9h5.4l3 7M15 9l-2.5 7M8.2 7h3.2M15 9l-.8-2.6h2"/></symbol>
+  <symbol id="i-train" viewBox="0 0 24 24"><rect x="6" y="3.5" width="12" height="13" rx="3.2"/><path d="M6 11h12M8.8 20.5l1.8-4M15.2 20.5l-1.8-4"/><circle cx="9.6" cy="13.7" r=".6" fill="currentColor"/><circle cx="14.4" cy="13.7" r=".6" fill="currentColor"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="2.6"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
+  <symbol id="i-enter" viewBox="0 0 24 24"><path d="M10 4.5h7a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-7M4 12h9M9.6 8l3.8 4-3.8 4"/></symbol>
+  <symbol id="i-exit" viewBox="0 0 24 24"><path d="M14 4.5H7A1.5 1.5 0 0 0 5.5 6v12A1.5 1.5 0 0 0 7 19.5h7M10 12h9.5M16 8l3.8 4-3.8 4"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 20.5V4M6 5h11l-2.2 4L17 13H6"/></symbol>
+
+  <!-- bike-permission glyphs: four shapes, four colours (via currentColor) -->
+  <!-- allowed: filled circle + tick -->
+  <symbol id="st-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.2 12.5l3.2 3.2 6.4-6.8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <!-- allowed, space not guaranteed: outlined rounded square + tick -->
+  <symbol id="st-space" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5.5" fill="#fff" stroke="currentColor" stroke-width="2.4"/><path d="M7.8 12.5l3 3 5.4-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <!-- unconfirmed: dashed diamond + question mark -->
+  <symbol id="st-maybe" viewBox="0 0 24 24"><path d="M12 2.2L21.8 12 12 21.8 2.2 12Z" fill="#fff" stroke="currentColor" stroke-width="2.2" stroke-dasharray="3.4 2.4" stroke-linejoin="round"/><path d="M9.9 9.8a2.2 2.2 0 1 1 3.2 2c-.7.4-1.1.9-1.1 1.7" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="16.6" r="1.2" fill="currentColor"/></symbol>
+  <!-- not allowed: filled octagon + bar -->
+  <symbol id="st-no" viewBox="0 0 24 24"><path d="M8.2 2.2h7.6l6 6v7.6l-6 6H8.2l-6-6V8.2z" fill="currentColor"/><path d="M7 12h10" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></symbol>
+
+  <symbol id="sbi" viewBox="0 0 58 12">
+    <path d="M1 11.2L12.4 11.2 12.4 0.8Z" fill="currentColor"/>
+    <path d="M30 11.4L23 3.4A10.4 10.4 0 0 1 37 3.4Z" fill="currentColor"/>
+    <rect x="40.5" y="1.6" width="14" height="8.8" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.2"/>
+    <rect x="42.2" y="3.3" width="8" height="5.4" rx="1" fill="currentColor"/>
+    <rect x="55.3" y="4.2" width="1.7" height="3.6" rx=".8" fill="currentColor"/>
+  </symbol>
+
+  <!-- brand mark: ride (dots) | the cut | train (solid) -->
+  <symbol id="mark" viewBox="0 0 64 64">
+    <g fill="currentColor"><circle cx="8" cy="32" r="4.6"/><circle cx="20" cy="32" r="4.6"/><circle cx="32" cy="32" r="4.6"/></g>
+    <path d="M41 14v36" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+    <path d="M50 32h7.4" stroke="currentColor" stroke-width="9.2" stroke-linecap="round" fill="none"/>
+  </symbol>
+</defs>
+</svg>
+
+<div class="board">
+
+  <header class="bh">
+    <div class="l">
+      <svg width="34" height="34" style="color:var(--damson)"><use href="#mark"/></svg>
+      <span>cutline</span><small>Direction B &nbsp;·&nbsp; One answer</small>
+    </div>
+    <div class="r">Android first &nbsp;·&nbsp; 390 × 844 &nbsp;·&nbsp; Round 2</div>
+  </header>
+
+  <section class="row">
+
+    <!-- ===================== 01 HOME ===================== -->
+    <figure class="fig">
+      <div class="ph"><div class="screen s-home">
+        <div class="cam"></div>
+        <div class="sb"><span class="num">08:52</span><svg width="58" height="12"><use href="#sbi"/></svg></div>
+
+        <div class="live"><span class="lv"><i></i>LIVE</span><span class="lc">Mildmay</span><span class="tx">Reduced service tonight</span><svg class="i" style="width:20px;height:20px;color:#fff"><use href="#i-chev-r"/></svg></div>
+
+        <div class="map">
+          <svg width="358" height="224" viewBox="0 0 358 224">
+            <rect width="358" height="224" fill="#ECE6DB"/>
+            <path d="M232 -10C262 22 322 22 372 8V70C330 82 272 72 238 50Z" fill="#D6DDC3"/>
+            <path d="M-10 192C60 180 120 198 200 188S320 178 372 190" fill="none" stroke="#C6D7DD" stroke-width="9"/>
+            <g fill="none" stroke="#FAF7F1" stroke-width="3" stroke-linecap="round">
+              <path d="M-10 40L372 24M-10 100L372 92M-10 152L372 142M60 -10L72 240M250 -10L262 240M312 60L300 240M-10 222L372 204"/>
+            </g>
+            <g fill="none" stroke-linecap="round">
+              <path d="M120 -10L150 110L186 240M-10 128L150 110L372 58" stroke="#DAD2C3" stroke-width="11"/>
+              <path d="M120 -10L150 110L186 240M-10 128L150 110L372 58" stroke="#fff" stroke-width="7.5"/>
+            </g>
+            <circle cx="150" cy="110" r="19" fill="#43255F" opacity=".16"/>
+            <circle cx="150" cy="110" r="8.5" fill="#43255F" stroke="#fff" stroke-width="3.5"/>
+            <g font-family="Instrument Sans" font-size="11" font-weight="600" fill="#4B4452" stroke="#ECE6DB" stroke-width="3" paint-order="stroke" stroke-linejoin="round">
+              <text x="168" y="134" fill="#1F1A24" font-weight="700">Nag’s Head</text>
+              <text x="172" y="152" transform="rotate(75 172 152)">Holloway Road</text>
+              <text x="214" y="84" transform="rotate(-14 214 84)">Seven Sisters Rd</text>
+              <text x="262" y="30">Finsbury Park</text>
+            </g>
+          </svg>
+          <div class="from"><svg class="i"><use href="#i-locate"/></svg><span>From <b>Current location</b></span></div>
+        </div>
+
+        <div class="recents">
+          <span class="lab">Recent</span>
+          <div class="rc"><svg class="i"><use href="#i-clock"/></svg><b>Kew Gardens</b><span>Richmond</span></div>
+          <div class="rc"><svg class="i"><use href="#i-clock"/></svg><b>Hackney, Mare Street</b><span>Hackney</span></div>
+          <div class="rc"><svg class="i"><use href="#i-clock"/></svg><b>Kentish Town</b><span>Station</span></div>
+        </div>
+
+        <div class="places">
+          <div class="pl"><div class="c"><svg class="i"><use href="#i-home"/></svg></div><div><b>Home</b><span>Nag’s Head</span></div></div>
+          <div class="pl empty"><div class="c"><svg class="i"><use href="#i-plus"/></svg></div><div><b>Work</b><span>Add a place</span></div></div>
+        </div>
+
+        <div class="dock">
+          <div class="seg"><div class="on">Leave now</div><div><svg class="i" style="width:18px;height:18px"><use href="#i-cal"/></svg>Later</div></div>
+          <div class="bar"><svg class="i"><use href="#i-search"/></svg><span class="t">Where to?</span><span class="h">place or station</span></div>
+        </div>
+        <div class="gest"></div>
+      </div></div>
+      <figcaption><b>01</b>Open<span>No greeting. Live disruption first; Home and Work sit above the search bar.</span></figcaption>
+    </figure>
+
+    <!-- ===================== 02 RESULTS ===================== -->
+    <figure class="fig">
+      <div class="ph"><div class="screen s-res">
+        <div class="cam"></div>
+        <div class="sb"><span class="num">09:14</span><svg width="58" height="12"><use href="#sbi"/></svg></div>
+
+        <div class="appbar">
+          <div class="ib"><svg class="i"><use href="#i-back"/></svg></div>
+          <div class="t"><b>Nag’s Head → Kew Gardens</b>
+            <span><span class="when">Sat 10:00</span><svg class="i"><use href="#i-chev-d"/></svg> · 13° and dry</span></div>
+        </div>
+
+        <div class="prefs">
+          <div class="pc on">Ride<br>less</div>
+          <div class="pc">Arrive<br>sooner</div>
+          <div class="pc">Fewest<br>changes</div>
+          <div class="pc">Balanced</div>
+        </div>
+
+        <div class="ans">
+          <p class="ans-t">Ride <b>7 min</b>, then the Mildmay line.</p>
+          <div class="stt ok"><svg class="g"><use href="#st-ok"/></svg>Bikes allowed</div>
+        </div>
+
+        <!-- journey diagram: same scale, 71 min = full width. dots = riding, solid = train -->
+        <svg class="rib" viewBox="0 0 350 122">
+          <g font-size="13" font-family="Instrument Sans">
+            <text x="0" y="14" font-weight="700" fill="#1F1A24">With the train</text>
+            <text x="350" y="14" text-anchor="end" fill="#4B4452" font-weight="600">54 min · 17 min quicker</text>
+          </g>
+          <g fill="none">
+            <path d="M1 41H35" stroke="#43255F" stroke-width="6" stroke-dasharray="8 5"/>
+            <path d="M39 41H53" stroke="#655D6C" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="0.1 5"/>
+            <rect x="55" y="30" width="203" height="22" rx="11" fill="#0B72C4" stroke="none"/>
+            <path d="M262 41h5" stroke="#43255F" stroke-width="6"/>
+          </g>
+          <circle cx="273" cy="41" r="5" fill="#fff" stroke="#1F1A24" stroke-width="2.6"/>
+          <g font-size="12.5" font-family="Instrument Sans" font-weight="700">
+            <text x="156" y="45.5" text-anchor="middle" fill="#fff">Mildmay · 42 min</text>
+            <text x="0" y="68" fill="#43255F">7 min ride</text>
+            <text x="156" y="68" text-anchor="middle" fill="#4B4452" font-weight="600">10:14 → 10:56</text>
+            <text x="350" y="68" text-anchor="end" fill="#43255F">1 min</text>
+          </g>
+          <g font-size="13" font-family="Instrument Sans">
+            <text x="0" y="96" font-weight="700" fill="#1F1A24">All the way by bike</text>
+            <text x="350" y="96" text-anchor="end" fill="#4B4452" font-weight="600">71 min riding · 17 km</text>
+          </g>
+          <path d="M1 112H349" fill="none" stroke="#655D6C" stroke-width="6" stroke-dasharray="8 5"/>
+        </svg>
+
+        <div class="facts">
+          <div><span class="lab">Riding</span><b class="num">8 min</b></div>
+          <div><span class="lab">Leave by</span><b class="num">10:04</b></div>
+          <div><span class="lab">Arrive</span><b class="num">10:58</b></div>
+        </div>
+
+        <div class="alts">
+          <span class="lab">Other ways</span>
+          <div class="alt"><svg class="i"><use href="#i-train"/></svg>
+            <div class="m"><b>Next Mildmay, 10:29</b><span><svg class="g t-ok"><use href="#st-ok"/></svg>Leave by 10:19 · bikes allowed</span></div>
+            <div class="r"><strong class="num">8 min riding</strong><span>arrive 11:13</span></div></div>
+          <div class="alt"><svg class="i"><use href="#i-bike"/></svg>
+            <div class="m"><b>Ride all the way</b><span>17 km · no train needed</span></div>
+            <div class="r"><strong class="num">71 min riding</strong><span>arrive 11:11</span></div></div>
+        </div>
+
+        <div class="btn"><span>See the route</span><svg class="i" style="width:22px;height:22px;stroke-width:2.2"><use href="#i-arrow"/></svg></div>
+        <div class="gest"></div>
+      </div></div>
+      <figcaption><b>02</b>Results<span>One sentence is the answer. Four chips re-rank it; the diagram shows riding versus train.</span></figcaption>
+    </figure>
+
+    <!-- ===================== 03 ROUTE DETAIL ===================== -->
+    <figure class="fig">
+      <div class="ph"><div class="screen s-route">
+        <div class="cam"></div>
+        <div class="sb"><span class="num">09:14</span><svg width="58" height="12"><use href="#sbi"/></svg></div>
+
+        <svg class="map" viewBox="0 0 390 300">
+          <rect width="390" height="300" fill="#ECE6DB"/>
+          <path d="M254 130C268 112 322 108 350 128C376 148 366 188 322 200C284 210 252 190 250 162Z" fill="#D6DDC3"/>
+          <g fill="none" stroke="#FAF7F1" stroke-width="3" stroke-linecap="round">
+            <path d="M-10 30L400 18M-10 84L400 74M-10 150L250 140M-10 190L180 176M258 232L400 222M-10 262L400 258M52 -10L62 300M92 -10L98 200M196 -10L208 90M284 -10L296 100M340 -10L350 100M330 214L340 300M170 224L176 300"/>
+          </g>
+          <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M112 -10L130 64L146 112L160 146Q176 188 206 208L262 246L296 300M236 222L372 120M130 64L-10 82" stroke="#D5CCBC" stroke-width="11"/>
+            <path d="M112 -10L130 64L146 112L160 146Q176 188 206 208L262 246L296 300M236 222L372 120M130 64L-10 82" stroke="#fff" stroke-width="7.5"/>
+          </g>
+          <!-- Mildmay line leaves west -->
+          <path d="M236 222L196 238L120 247L-10 238" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M236 222L196 238L120 247L-10 238" fill="none" stroke="#0B72C4" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- ride leg: dashed -->
+          <path d="M130 64L146 112L160 146Q176 188 206 208L228 218" fill="none" stroke="#fff" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M130 64L146 112L160 146Q176 188 206 208L228 218" fill="none" stroke="#43255F" stroke-width="5" stroke-linejoin="round" stroke-dasharray="9 6"/>
+          <!-- pins -->
+          <circle cx="130" cy="64" r="8" fill="#43255F" stroke="#fff" stroke-width="3.5"/>
+          <rect x="223" y="209" width="30" height="30" rx="9" fill="#fff" stroke="#0B72C4" stroke-width="3.5"/>
+          <svg x="228" y="214" width="20" height="20" style="color:#0B72C4;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><use href="#i-train"/></svg>
+          <circle cx="222" cy="214" r="5.5" fill="#fff" stroke="#43255F" stroke-width="3"/>
+          <g font-family="Instrument Sans" font-size="11" font-weight="600" fill="#4B4452" stroke="#ECE6DB" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round">
+            <text x="146" y="60" fill="#1F1A24" font-weight="700">Nag’s Head</text>
+            <text x="152" y="86" transform="rotate(72 152 86)">Holloway Road</text>
+            <text x="260" y="228" fill="#1F1A24" font-weight="700">Highbury &amp; Islington</text>
+            <text x="164" y="196" text-anchor="end" fill="#1F1A24">Station entrance</text>
+            <text x="262" y="172">Highbury Fields</text>
+            <text x="12" y="232" fill="#0B5FA5" font-weight="700">Mildmay line · 15 stops</text>
+          </g>
+        </svg>
+        <div class="back"><svg class="i" style="width:22px;height:22px"><use href="#i-back"/></svg></div>
+
+        <div class="sheet">
+          <div class="lv">
+            <div><span class="lab">Leave by</span><span class="big num">10:04</span></div>
+            <div class="rt"><b class="num">Arrive 10:58</b><span>8 min riding</span></div>
+          </div>
+
+          <div class="tl">
+            <div class="st ride">
+              <div class="node f"><svg class="i"><use href="#i-bike"/></svg></div>
+              <div class="t"><h4>Ride 7 min</h4><time>10:04</time></div>
+              <p>1.6 km to Highbury &amp; Islington</p>
+              <a href="#">Open in Maps <svg class="i"><use href="#i-out"/></svg></a>
+            </div>
+            <div class="st ride">
+              <div class="node"><svg class="i"><use href="#i-enter"/></svg></div>
+              <div class="t"><h4>Enter the station</h4><time>10:11</time></div>
+              <p>Wheel your bike in. Route checked.</p>
+            </div>
+            <div class="st train">
+              <div class="node tr"><svg class="i"><use href="#i-train"/></svg></div>
+              <div class="t"><h4><span class="lc">Mildmay</span>to Kew Gardens</h4><time>10:14</time></div>
+              <p>15 stops · arrives 10:56</p>
+              <div class="perm"><div class="stt ok"><svg class="g"><use href="#st-ok"/></svg>Bikes allowed</div>
+                <span>Weekends, all day. Nothing to book.</span>
+                <small>Source: TfL · read 2 Nov 2026</small></div>
+            </div>
+            <div class="st ride">
+              <div class="node"><svg class="i"><use href="#i-exit"/></svg></div>
+              <div class="t"><h4>Leave Kew Gardens station</h4><time>10:56</time></div>
+            </div>
+            <div class="st">
+              <div class="node f"><svg class="i"><use href="#i-bike"/></svg></div>
+              <div class="t"><h4>Ride 1 min</h4><time>10:58</time></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="btn"><span>Start ride to Highbury &amp; Islington</span></div>
+        <div class="gest"></div>
+      </div></div>
+      <figcaption><b>03</b>Route detail<span>Real streets for the ride; the permission sits on the train leg itself.</span></figcaption>
+    </figure>
+
+    <!-- ===================== 04 PLAN AHEAD ===================== -->
+    <figure class="fig">
+      <div class="ph"><div class="screen s-plan">
+        <div class="back-h"></div>
+        <div class="cam"></div>
+        <div class="sb"><span class="num">17:48</span><svg width="58" height="12"><use href="#sbi"/></svg></div>
+        <div class="appbar">
+          <div class="ib"><svg class="i"><use href="#i-back"/></svg></div>
+          <div class="t"><b>Nag’s Head → Kew Gardens</b><span><span class="when">Now</span><svg class="i"><use href="#i-chev-d"/></svg> · Thu 5 Nov</span></div>
+        </div>
+        <div class="scrim"></div>
+
+        <div class="sheet">
+          <div class="grab"></div>
+          <h2 class="ans-t">When are you going?</h2>
+          <div class="seg"><div class="on">Leave at</div><div>Arrive by</div></div>
+
+          <span class="lab">Quick picks</span>
+          <div class="chips">
+            <div class="ch">Tonight <small>20:00</small></div>
+            <div class="ch">Tomorrow <small>09:00</small></div>
+            <div class="ch on"><svg class="i"><use href="#i-check"/></svg>Sat <small>10:00</small></div>
+          </div>
+
+          <span class="lab">Or pick a day and time</span>
+          <div class="fields">
+            <div class="fd d"><svg class="i"><use href="#i-cal"/></svg><div><small>Day</small><b>Sat 7 Nov</b></div><svg class="i cv"><use href="#i-chev-d"/></svg></div>
+            <div class="fd t"><svg class="i"><use href="#i-clock"/></svg><div><small>Time</small><b class="num">10:00</b></div><svg class="i cv"><use href="#i-chev-d"/></svg></div>
+          </div>
+
+          <div class="rules">
+            <div class="rl"><svg class="g t-ok"><use href="#st-ok"/></svg><div><b>Saturday: bikes allowed</b><br><span>Mildmay line, all day.</span></div></div>
+            <div class="rl"><svg class="g t-no"><use href="#st-no"/></svg><div><b>Weekdays: no bikes on the Overground</b><br><span>07:30–09:30 and 16:00–19:00.</span></div></div>
+          </div>
+        </div>
+        <div class="btn" style="z-index:4"><span>Show journeys for Sat 10:00</span></div>
+        <div class="gest" style="z-index:8"></div>
+      </div></div>
+      <figcaption><b>04</b>Plan ahead<span>Chips first, then one day and time row that opens Android’s own pickers.</span></figcaption>
+    </figure>
+
+    <!-- ===================== 05 BLOCKED ===================== -->
+    <figure class="fig">
+      <div class="ph"><div class="screen s-block">
+        <div class="cam"></div>
+        <div class="sb"><span class="num">08:15</span><svg width="58" height="12"><use href="#sbi"/></svg></div>
+        <div class="appbar">
+          <div class="ib"><svg class="i"><use href="#i-back"/></svg></div>
+          <div class="t"><b>Nag’s Head → Hackney, Mare Street</b><span><span class="when">Weekday 08:15</span><svg class="i"><use href="#i-chev-d"/></svg></span></div>
+        </div>
+
+        <div class="body">
+          <div class="stt no"><svg class="g"><use href="#st-no"/></svg>Not allowed on the Mildmay line now</div>
+          <h2 class="ans-t">Bikes can’t board until <b class="num">09:31</b>.</h2>
+          <p class="sub">On weekdays there are no bikes on the Overground from 07:30 to 09:30, and again 16:00 to 19:00.</p>
+          <div class="quiet"><span>Trains you can’t take:</span><s>08:25</s><s>08:28</s><s>08:30</s></div>
+
+          <!-- day axis 07:00 to 20:00 -->
+          <svg class="axis" width="342" height="92" viewBox="0 0 342 92" font-family="Instrument Sans" font-size="12">
+            <defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="7" height="7" fill="#F7DDD9"/><path d="M0 0v7" stroke="#B3261E" stroke-opacity=".6" stroke-width="2"/></pattern></defs>
+            <!-- x(h) = 26.3 * (h - 7) -->
+            <rect x="0" y="34" width="342" height="16" rx="8" fill="#E8E2D8"/>
+            <rect x="13.2" y="34" width="52.6" height="16" fill="url(#hatch)"/>
+            <rect x="236.7" y="34" width="78.9" height="16" fill="url(#hatch)"/>
+            <rect x="66.6" y="34" width="6" height="16" fill="#43255F"/>
+            <line x1="33" y1="18" x2="33" y2="42" stroke="#1F1A24" stroke-width="2"/>
+            <circle cx="33" cy="42" r="6.5" fill="#1F1A24" stroke="#F3EFE8" stroke-width="2.5"/>
+            <line x1="69.6" y1="18" x2="69.6" y2="34" stroke="#43255F" stroke-width="2"/>
+            <g font-weight="700">
+              <text x="0" y="12" fill="#1F1A24">You 08:15</text>
+              <text x="72" y="12" fill="#43255F">09:31 first train for bikes</text>
+            </g>
+            <g text-anchor="middle" font-weight="700" fill="#B3261E">
+              <text x="39.5" y="66">No bikes</text><text x="276" y="66">No bikes</text>
+            </g>
+            <g fill="#4B4452" font-weight="500">
+              <text x="0" y="86">07:00</text>
+              <text x="78.9" y="86" text-anchor="middle">10:00</text>
+              <text x="157.8" y="86" text-anchor="middle">13:00</text>
+              <text x="236.7" y="86" text-anchor="middle">16:00</text>
+              <text x="315.6" y="86" text-anchor="middle">19:00</text>
+            </g>
+          </svg>
+          <div class="why">Mon–Fri · TfL cycling rules for the Overground · read 2 Nov 2026</div>
+        </div>
+
+        <div class="opts">
+          <div class="op main"><div class="ic"><svg class="i"><use href="#i-bike"/></svg></div>
+            <div class="m"><b>Ride all the way</b><span class="num">22 min riding · arrive 08:37</span></div>
+            <svg class="i" style="width:22px;height:22px"><use href="#i-arrow"/></svg></div>
+          <div class="op alt"><div class="ic"><svg class="i"><use href="#i-train"/></svg></div>
+            <div class="m"><b>Leave at 09:20</b><span class="num">For the 09:31 train · arrive 09:43</span></div>
+            <svg class="i" style="width:22px;height:22px;color:var(--ink-3)"><use href="#i-chev-r"/></svg></div>
+        </div>
+        <div class="gest"></div>
+      </div></div>
+      <figcaption><b>05</b>Blocked by peak hours<span>The reason first, then two ways forward. Never a dead end.</span></figcaption>
+    </figure>
+
+  </section>
+
+  <!-- flow arrows: 01→02→03, and 02→04 / 02→05 -->
+  <svg class="flow" width="1600" height="836" viewBox="0 0 1600 836">
+    <g fill="none" stroke="#4B4452" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M323.4 380h18M336.4 373.5l6 6.5-6 6.5"/>
+      <path d="M635.1 380h18M648.1 373.5l6 6.5-6 6.5"/>
+      <path d="M488 752V764Q488 772 496 772H1103Q1111 772 1111 764V757M1105 763l6-6.5 6 6.5"/>
+      <path d="M488 768V782Q488 790 496 790H1415Q1423.5 790 1423.5 782V757M1417.5 763l6-6.5 6 6.5"/>
+    </g>
+    <text x="800" y="766" text-anchor="middle">tap “Later”</text>
+    <text x="800" y="806" text-anchor="middle">weekday 08:15, train not allowed yet</text>
+  </svg>
+
+  <!-- ===================== BRAND PANEL ===================== -->
+  <section class="brand">
+    <div class="col">
+      <span class="lab">Mark &amp; wordmark</span>
+      <div class="wm">
+        <svg width="56" height="56" style="color:var(--damson);flex:none"><use href="#mark"/></svg>
+        <div class="word">cutline</div>
+      </div>
+      <div class="icons">
+        <div><div class="ic sq"><svg width="66" height="66" style="color:#fff"><use href="#mark"/></svg></div><small>Android icon</small></div>
+        <div><div class="ic sq2"><svg width="66" height="66" style="color:var(--damson)"><use href="#mark"/></svg></div><small>Light</small></div>
+        <div><div class="ic ci"><svg width="54" height="54" style="color:#fff"><use href="#mark"/></svg></div><small>Round mask</small></div>
+      </div>
+      <div class="small-row">
+        <div class="ic" style="width:48px;height:48px"><svg width="34" height="34"><use href="#mark"/></svg></div>
+        <div class="ic" style="width:32px;height:32px"><svg width="23" height="23"><use href="#mark"/></svg></div>
+        <div class="ic" style="width:24px;height:24px"><svg width="17" height="17"><use href="#mark"/></svg></div>
+        <span>Ride dots, the cut, the train. Holds at 24px.</span>
+      </div>
+    </div>
+
+    <div class="col">
+      <span class="lab">Palette · three layers</span>
+      <div class="sub-l" style="margin-top:0">Brand</div>
+      <div class="sw4">
+        <div><i style="background:#F3EFE8;box-shadow:inset 0 0 0 1px #D0C7B8"></i><b>Limestone</b><span>#F3EFE8</span></div>
+        <div><i style="background:#E8E2D8"></i><b>Putty</b><span>#E8E2D8</span></div>
+        <div><i style="background:#1F1A24"></i><b>Ink</b><span>#1F1A24</span></div>
+        <div><i style="background:#43255F"></i><b>Damson</b><span>#43255F</span></div>
+      </div>
+      <div class="sub-l">Bike status, never decoration</div>
+      <div class="sw4">
+        <div><i class="gl" style="background:#DCEEE2;color:#17733F"><svg class="g" style="width:30px;height:30px"><use href="#st-ok"/></svg></i><b class="t-ok">Allowed</b><span>#17733F</span></div>
+        <div><i class="gl" style="background:#DDE7F5;color:#2B5A9E"><svg class="g" style="width:30px;height:30px"><use href="#st-space"/></svg></i><b class="t-space">Space unsure</b><span>#2B5A9E</span></div>
+        <div><i class="gl" style="background:#F8E8C6;color:#9A5800"><svg class="g" style="width:30px;height:30px"><use href="#st-maybe"/></svg></i><b class="t-maybe">Unconfirmed</b><span>#9A5800</span></div>
+        <div><i class="gl" style="background:#F7DDD9;color:#B3261E"><svg class="g" style="width:30px;height:30px"><use href="#st-no"/></svg></i><b class="t-no">Not allowed</b><span>#B3261E</span></div>
+      </div>
+      <div class="sub-l">Line colours are data</div>
+      <div class="linedata"><span class="lc">Mildmay</span><span>#0B72C4 · only ever the real line, small, with its name</span></div>
+    </div>
+
+    <div class="col ty">
+      <span class="lab">Type · three steps</span>
+      <div class="s"><div class="a">Ride <b>7 min</b>, then the Mildmay line.</div><small>Answer · Newsreader 32–38 · sentences only</small></div>
+      <div class="s"><div class="b">Leave by 10:04 · 1.6 km</div><small>Detail · Instrument Sans 13.5–17</small></div>
+      <div class="s"><div class="c">Leave by</div><small>Label · Instrument Sans 12 caps · floor is 12</small></div>
+      <div class="voice"><span class="lab">Voice</span><p>Fewer minutes in the saddle, said plainly.</p></div>
+    </div>
+
+    <div class="col tr">
+      <span class="lab">Bike permission · four states</span>
+      <div class="row2">
+        <svg class="g t-ok"><use href="#st-ok"/></svg>
+        <div><b class="t-ok">Allowed</b><span>Circle, tick. Weekend or off-peak.</span></div></div>
+      <div class="row2">
+        <svg class="g t-space"><use href="#st-space"/></svg>
+        <div><b class="t-space">Allowed, space not guaranteed</b><span>Square, tick. Thameslink from Kentish Town.</span></div></div>
+      <div class="row2">
+        <svg class="g t-maybe"><use href="#st-maybe"/></svg>
+        <div><b class="t-maybe">Unconfirmed · time estimated</b><span>Dashed diamond, ?. Ranked below confirmed.</span></div></div>
+      <div class="row2">
+        <svg class="g t-no"><use href="#st-no"/></svg>
+        <div><b class="t-no">Not allowed + reason</b><span>Octagon, bar. Weekday 07:30–09:30 and 16:00–19:00.</span></div></div>
+      <div class="rule">Only a confirmed leg is ever called “allowed”. A forbidden leg is never offered.</div>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>

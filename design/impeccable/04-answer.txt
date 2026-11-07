@@ -1,0 +1,2 @@
+ANSWER: {"optionId":"reroll","steer":"Keep The cut line option around. And reroll bolder"}
+exit 0

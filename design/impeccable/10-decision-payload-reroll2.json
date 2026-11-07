@@ -1,0 +1,311 @@
+{
+ "title": "Choose Cutline's visual world \u00b7 street culture hand",
+ "question": "Re-rolled around London street cycling culture, with the yellow bands and the cut line kept. Choose, steer, or re-roll.",
+ "options": [
+  {
+   "id": "assigned-frames",
+   "kind": "assigned",
+   "label": "Italian steel frame decals",
+   "kicker": "THE ROLL",
+   "lineage": "the Brick Lane Bikes wall: vintage Italian frames, transfer decals, head badges",
+   "thesis": "Each journey wears its permission like a frame decal: a pinstriped band on every train leg, the answer set like a top-tube decal.",
+   "palette": [
+    "#E9EBEC",
+    "#111111",
+    "#8FD3CB",
+    "#C8102E"
+   ],
+   "materials": [
+    "transfer-decal pinstripes",
+    "condensed italic race lettering"
+   ],
+   "viewport": "Results: a black top-tube plate with '7 MIN RIDING' in condensed italic decal lettering and celeste and rosso pinstripes, then the legs as decal bands. Alternatives sit in plain rows, with Start in thumb reach.",
+   "risk": "Italian race heritage can read retro-precious, and decal pinstripes must stay data, not ornament.",
+   "raised": [
+    {
+     "from": "ikeda-datamatics",
+     "raise": "Pure contrast: all text is pure black or white on its ground, with no grey copy, for daylight."
+    },
+    {
+     "from": "brand-identity-canon-saville-catalog-sleeve",
+     "raise": "Only the active option is in full colour; the others stay monochrome until chosen."
+    },
+    {
+     "from": "aww2-zoo-gardens-guide-map",
+     "raise": "One dominant area per screen: the answer plate owns the first view."
+    },
+    {
+     "from": "rw-manual-acetate-tab-board",
+     "raise": "Warnings attach to the affected leg as a vermilion errata slip, never as a banner."
+    },
+    {
+     "from": "pop-culture-shelf-doujin-event-catalog",
+     "raise": "Blocked departures are struck through by hand, and stay readable."
+    }
+   ],
+   "html": ".impeccable/mocks/decision/frames.html",
+   "htmlFrame": "390x844"
+  },
+  {
+   "id": "pick-manifest",
+   "kind": "pick",
+   "label": "Alleycat manifest",
+   "kicker": "IMPECCABLE\u2019S PICK",
+   "lineage": "photocopied alleycat race manifests and checkpoint stamps",
+   "thesis": "Your route is a race manifest: each leg is a checkpoint, and its bike permission is a rubber stamp.",
+   "palette": [
+    "#FF4FA3",
+    "#111111",
+    "#5B2BD6",
+    "#FFFFFF"
+   ],
+   "materials": [
+    "fluoro photocopy paper",
+    "rubber-stamp ink"
+   ],
+   "viewport": "Results: a fluoro manifest sheet listing checkpoints with times; each train leg carries a tilted 'BIKES OK' stamp. Riding minutes are the headline.",
+   "risk": "The courier-scene reading is familiar and can tip into costume; stamps must stay legible, not decoration.",
+   "html": ".impeccable/mocks/decision/manifest.html",
+   "htmlFrame": "390x844"
+  },
+  {
+   "id": "grounded-velodrome",
+   "kind": "grounded",
+   "label": "Velodrome lines",
+   "lineage": "Herne Hill and Lee Valley track markings and lap boards",
+   "thesis": "Legs are drawn in the track's line code (stayer blue for trains, measurement black for rides) and riding minutes sit on a lap board.",
+   "palette": [
+    "#E7CFA0",
+    "#111111",
+    "#3A8DDE",
+    "#D7262E"
+   ],
+   "materials": [
+    "pine track boards",
+    "painted track lines"
+   ],
+   "viewport": "Results: a lap-board block showing 7 with the route as parallel track lines below, then plain rows.",
+   "risk": "The wood tone edges towards the warm 'tasteful' default; lines must carry state, not just decorate.",
+   "html": ".impeccable/mocks/decision/velodrome.html",
+   "htmlFrame": "390x844"
+  },
+  {
+   "id": "grounded-fluoro",
+   "kind": "grounded",
+   "label": "Market fluoro cards",
+   "lineage": "Brick Lane and Petticoat Lane starburst price cards",
+   "thesis": "The answer is hand-markered on a fluoro starburst card, as loud as the street the shop is named after.",
+   "palette": [
+    "#FFF200",
+    "#FF4FA3",
+    "#111111",
+    "#2B2B2B"
+   ],
+   "materials": [
+    "fluoro card",
+    "thick black marker"
+   ],
+   "viewport": "Results: a dark ground, then a fluoro starburst card shouting '7 MIN RIDE'; legs and alternatives sit as smaller cards.",
+   "risk": "The loudest option on the table; marker type is weaker for detail and it can look like a sale.",
+   "html": ".impeccable/mocks/decision/fluoro.html",
+   "htmlFrame": "390x844"
+  },
+  {
+   "id": "grounded-yellow",
+   "kind": "grounded",
+   "label": "Yellow wayfinding bands (kept)",
+   "lineage": "kept at your request from the bolder hand",
+   "thesis": "The journey as a chain of sign bands, with one message per band and monumental minutes.",
+   "palette": [
+    "#FFD100",
+    "#111111",
+    "#FFFFFF",
+    "#2E6BB4"
+   ],
+   "materials": [
+    "saturated sign panels",
+    "pictograms in black squares"
+   ],
+   "viewport": "Results: a yellow band with a monumental 7, then one band per leg, black for the train.",
+   "risk": "Could read as an airport homage.",
+   "html": ".impeccable/mocks/decision/yellow.html",
+   "htmlFrame": "390x844"
+  },
+  {
+   "id": "grounded-cutline",
+   "kind": "grounded",
+   "label": "The cut line (kept)",
+   "lineage": "kept at your request from the first hand",
+   "thesis": "Every journey is one line drawn to scale, and bike permission is drawn into the line itself.",
+   "palette": [
+    "#EEF0F2",
+    "#14161A",
+    "#FF5B14",
+    "#2E6BB4"
+   ],
+   "materials": [
+    "line form as data",
+    "shared minute scale"
+   ],
+   "viewport": "Results: one reversed ink plate with the riding-minutes number and its strip on a shared minute axis; compact rows below.",
+   "risk": "Close to the round-1 board; it must avoid that board's AI-default type.",
+   "html": ".impeccable/mocks/decision/assigned.html",
+   "htmlFrame": "390x844"
+  },
+  {
+   "id": "challenger-laban",
+   "kind": "challenger",
+   "catalogId": "notation-diagram-systems-labanotation",
+   "verdict": "competitive",
+   "label": "Movement score",
+   "lineage": "Labanotation dance scores, fused with Cutline's legs",
+   "thesis": "The trip as a vertical score read upward: each leg's block length is its exact duration and its fill is its permission.",
+   "palette": [
+    "#FFFFFF",
+    "#111111",
+    "#2E6BB4",
+    "#E4E4E4"
+   ],
+   "materials": [
+    "score paper",
+    "solid, hatched or dotted fills"
+   ],
+   "viewport": "Results: a centre staff with ride, train and ride blocks to scale, with times in the margin and the answer number beside it.",
+   "case": "Holds on clarity, because duration and permission become literally visible; riders don't recognise dance notation.",
+   "risk": "Reading upward is unfamiliar for a trip list.",
+   "hero": "https://impeccable.style/worlds/cards/notation-diagram-systems-labanotation-hero.webp",
+   "html": ".impeccable/mocks/decision/laban.html",
+   "htmlFrame": "390x844"
+  },
+  {
+   "id": "challenger-ikeda",
+   "kind": "challenger",
+   "catalogId": "ikeda-datamatics",
+   "verdict": "declined",
+   "label": "Data barcode field",
+   "lineage": "data barcode field",
+   "thesis": "Pure black and white data strobes.",
+   "palette": [
+    "#000000",
+    "#FFFFFF"
+   ],
+   "materials": [
+    "catalog world"
+   ],
+   "viewport": "Pure black and white data strobes.",
+   "risk": "Doesn't belong to London street cycling.",
+   "case": "Loses both axes against the frame decals.",
+   "kept": "Pure contrast, never grey text."
+  },
+  {
+   "id": "challenger-brand",
+   "kind": "challenger",
+   "catalogId": "brand-identity-canon-saville-catalog-sleeve",
+   "verdict": "declined",
+   "label": "Factory catalog sleeve",
+   "lineage": "factory catalog sleeve",
+   "thesis": "Coded colour strips on matte black.",
+   "palette": [
+    "#111111",
+    "#FFFFFF",
+    "#E63B2E"
+   ],
+   "materials": [
+    "catalog world"
+   ],
+   "viewport": "Coded colour strips on matte black.",
+   "risk": "Doesn't belong to London street cycling.",
+   "case": "Loses both axes against the frame decals.",
+   "kept": "Only the active item in full colour."
+  },
+  {
+   "id": "challenger-aww2",
+   "kind": "challenger",
+   "catalogId": "aww2-zoo-gardens-guide-map",
+   "verdict": "declined",
+   "label": "Garden guide map",
+   "lineage": "garden guide map",
+   "thesis": "Swelling lobes of flat colour.",
+   "palette": [
+    "#8ED462",
+    "#F5F1E4",
+    "#FF705D"
+   ],
+   "materials": [
+    "catalog world"
+   ],
+   "viewport": "Swelling lobes of flat colour.",
+   "risk": "Doesn't belong to London street cycling.",
+   "case": "Loses both axes against the frame decals.",
+   "kept": "One dominant area per screen."
+  },
+  {
+   "id": "challenger-rw",
+   "kind": "challenger",
+   "catalogId": "rw-manual-acetate-tab-board",
+   "verdict": "declined",
+   "label": "Acetate manual",
+   "lineage": "acetate manual",
+   "thesis": "Tabbed divider boards under acetate.",
+   "palette": [
+    "#E8A33D",
+    "#2E2E2E",
+    "#E2462F"
+   ],
+   "materials": [
+    "catalog world"
+   ],
+   "viewport": "Tabbed divider boards under acetate.",
+   "risk": "Doesn't belong to London street cycling.",
+   "case": "Loses both axes against the frame decals.",
+   "kept": "Warnings as an errata slip on the leg."
+  },
+  {
+   "id": "challenger-pop",
+   "kind": "challenger",
+   "catalogId": "pop-culture-shelf-doujin-event-catalog",
+   "verdict": "declined",
+   "label": "Convention catalog",
+   "lineage": "convention catalog",
+   "thesis": "Stamp-size cells, circled in biro.",
+   "palette": [
+    "#EDEBE4",
+    "#111111",
+    "#E0457B"
+   ],
+   "materials": [
+    "catalog world"
+   ],
+   "viewport": "Stamp-size cells, circled in biro.",
+   "risk": "Doesn't belong to London street cycling.",
+   "case": "Loses both axes against the frame decals.",
+   "kept": "Blocked departures struck through by hand."
+  }
+ ],
+ "reroll": {
+  "registers": [
+   "safer",
+   "bolder"
+  ]
+ },
+ "canon": true,
+ "canonCard": {
+  "kind": "canon",
+  "label": "The category standard",
+  "thesis": "A map-first journey planner with a search pill and route cards, executed impeccably.",
+  "palette": [
+   "#FFFFFF",
+   "#1B1C1F",
+   "#1A73E8"
+  ],
+  "materials": [
+   "full-bleed map",
+   "route cards"
+  ],
+  "viewport": "A map on top, a search pill, and a bottom sheet of route cards.",
+  "risk": "Indistinguishable from Citymapper and Google Maps by design.",
+  "html": ".impeccable/mocks/decision/canon.html",
+  "htmlFrame": "390x844"
+ },
+ "steer": true
+}

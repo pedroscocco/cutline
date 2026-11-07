@@ -1,0 +1,155 @@
+DIRECTION CONCEPT SEED (key: 00f36503de74812cc68d18cc0d9d59b3; mode: operate; source: api; approved pool: c3b204a1eed6; 306/564 human-approved; rerun with --scope direction --mode operate --from 00f36503de74812cc68d18cc0d9d59b3 --candidate-count 7 to reproduce this roll against this catalog revision)
+ASSIGNED INDEX: 7
+  After ordering the grounded directions by resonance, build candidate
+  7 of your own grounded list; the assignment never points at a
+  challenger. The assignment is the roll, not a suggestion: your top-ranked
+  direction is what every run would ship, so the script decides which grounded
+  direction gets built. Each direction joins a durable visual system to a
+  concrete expression for the requested first surface, decided as one. It must
+  survive the current task plus navigation, quiet and dense content,
+  interaction and state, and a substantially different future surface. In an
+  attended run, present the assigned direction fully committed and offer
+  re-roll. You may add ONE card for your top-ranked grounded candidate when
+  it is not the assigned direction, kicker IMPECCABLE’S PICK, with an honest risk line
+  naming its familiarity; one pick card, never a ranked lineup, and the pick
+  never takes the lead position. When the assignment IS your top candidate,
+  there is no pick card. Re-roll yourself only
+  on named factual grounds, when the assignment cannot carry the product's
+  truth or task; taste is never grounds.
+  The assignment exists to refuse the model's ranking rut, never to outrank
+  the user or the brief. Never expose assignment metadata in user-facing labels.
+CHALLENGERS:
+  1. A working plate where every element registers against one off-centre calibrated rail, colour survives only as hairline emission lines of seven wavelengths standing on a procedurally banded charcoal continuum, and state is carried in line height, dash and doubling rather than hue.
+     SOURCE ID: operate-c-emission-line-rail
+     CREATIVE SPARK: A glass spectrogram lying on a low viewing box at three in the morning: a grey continuum crossed by needle-thin bright lines, every legend at the same tiny size, one sodium pair doubled and standing brighter than anything near it.
+     SYSTEM GRAMMAR:
+       - Palette/material: procedural charcoal continuum with bone legends; colour only as hairlines at 405/436/486/546/589/615/656nm; foreign images mat into graphite, edged by one line.
+       - Type/composition: one grotesque at a single size, ranked by tracking and ink; all matter hangs off one off-centre rail, and prose only ever sits in bone on flat ash plates.
+       - Topology/navigation: every destination is a tick on the rail; the open one blooms into a giant plate above it, the rest stay hairline stubs, and nothing ever leaves the rail.
+       - Controls/state: state is line form, not hue: full-height solid live, dashed pending, half-height stale, struck disabled; a doubled line, sodium yellow, outranks its neighbours.
+       - Responsive/motion: a landing line slides to its position and damps with one overshoot; narrow widths shorten the band shown, never the type; sheets behind the top one dim a step.
+     WEB LEVERAGE: Build the rail as one custom property mapping any value to an x position; every mark is a 1px absolutely placed line whose state is height, dash pattern and doubling, settled by a spring, never by colour.
+     QUALITY BAR: board https://impeccable.style/worlds/cards/operate-c-emission-line-rail.webp · hero https://impeccable.style/worlds/cards/operate-c-emission-line-rail-hero.webp
+  2. a metropolitan rail map fired as a midnight-blue enamel mural, where scarlet, cobalt, amber, and green lines bend at disciplined angles, interchange circles bloom at crossings, and the entire city becomes a legible promise of movement
+     SOURCE ID: wayfinding-cartography-signage-midnight-transit-diagram
+     CREATIVE SPARK: Under the station's white light, four colored lines meet in one porcelain interchange; a fingertip follows the scarlet route outward until the dense center opens toward the river.
+     SYSTEM GRAMMAR:
+       - Palette/material: midnight-blue enamel ground with porcelain white station ticks, scarlet, cobalt, amber, and green line inks, the chosen line burning brightest
+       - Type/composition: humanist transit sans in fixed-size station labels, lines bending only at 45 and 90 degrees, the diagram's discipline is the composition
+       - Topology/navigation: Organize movement by line, station order, branch, interchange, fare boundary, and destination rather than literal geographic distance.
+       - Controls/state: Trace, transfer, reverse, reroute, and compare journeys with open, arriving, delayed, suspended, crowded, and accessible states.
+       - Responsive/motion: Focus the chosen corridor while preserving transfer context; never shrink the whole network into an unreadable miniature.
+     WEB LEVERAGE: Live service state can recompute only affected routes and transfer promises, while deep-linked itineraries, native search, and offline caching preserve a usable journey beyond the mural.
+     QUALITY BAR: board https://impeccable.style/worlds/cards/wayfinding-cartography-signage-midnight-transit-diagram.webp · hero https://impeccable.style/worlds/cards/wayfinding-cartography-signage-midnight-transit-diagram-hero.webp
+  3. a streaming catalog wall of horizontally scrolling rows, each poster tile expanding on focus to reveal a title, a rating chip and a short line, with the active row lifting slightly and the rest of the wall dimming behind it
+     SOURCE ID: pop-culture-shelf-streaming-title-card-wall
+     CREATIVE SPARK: Rows and rows of artwork, and the one you land on grows and tells you what it is while everything else quietly gets out of the way.
+     SYSTEM GRAMMAR:
+       - Palette/material: a deep neutral ground with full-bleed poster artwork as the only color, and a single accent on the focused tile border
+       - Type/composition: rows of fixed-ratio poster tiles with a row heading above, and metadata revealed only inside the focused tile
+       - Topology/navigation: rows scroll horizontally and the wall scrolls vertically, so navigation is a grid traversed one axis at a time
+       - Controls/state: controls are tiles, the focused one expands and reveals metadata, and the active row lifts while others dim
+       - Responsive/motion: rows keep their tile ratio and show fewer per screen, and motion is a scale on focus with neighbors sliding aside
+     WEB LEVERAGE: keyboard and pointer focus state driving tile expansion, horizontal rail scrolling with snap, and row-level dimming
+     QUALITY BAR: board https://impeccable.style/worlds/cards/pop-culture-shelf-streaming-title-card-wall.webp · hero https://impeccable.style/worlds/cards/pop-culture-shelf-streaming-title-card-wall-hero.webp
+  4. a pocket airline timetable read as a raked rack of tinted glass slides lying on a lit goldenrod bed, where every column, code strip, heading and paragraph is set at one single type size so rank has to be carried by weight, case, reversal and rule instead
+     SOURCE ID: rw-timetable-slide-rack
+     CREATIVE SPARK: A 1971 pocket timetable lying open flat on a light table, a scratched acetate ruler laid across the departure columns at a slight lean, the rules printed on the reverse of the sheet glowing up through the goldenrod stock.
+     SYSTEM GRAMMAR:
+       - Palette/material: Lit goldenrod bed under slate tinted glass, in carbon, bible ivory, vermilion and bottle green, accent set per block id, prose panes opaque ivory
+       - Type/composition: One size only: Bell Gothic prose at 58 to 66, Trade Gothic Condensed No. 18 labels; rank is weight and case, containers rake 11 degrees, baselines flat
+       - Topology/navigation: One continuous rack of slides along the rake, each restating its own heading; travel is lateral, a tick rail shows position and extent at every width
+       - Controls/state: State is a mark in a fixed cell, filled holds, hollow does not, vermilion strikes, green confirms; one element per screen goes to an opaque reversed plate
+       - Responsive/motion: One light travels the bed along the rake, never crossing a prose pane; slides move on that axis only, reduced motion parks it, width never scales type
+     WEB LEVERAGE: CSS parallelogram containers driven by one --rake property with counter sheared inner blocks, the single type size as a token no component may override, code strips computed at build time, and the light as one composited gradient layer.
+     QUALITY BAR: board https://impeccable.style/worlds/cards/rw-timetable-slide-rack.webp · hero https://impeccable.style/worlds/cards/rw-timetable-slide-rack-hero.webp
+  5. a Wim Crouwel gridded type specimen, where letterforms are built cell by cell on a visible construction grid and the poster is the proof
+     SOURCE ID: crouwel-grid-specimen
+     CREATIVE SPARK: Faint blue gridlines cover the sheet like graph paper; enormous letterforms assemble themselves from its cells, and one diagonal is the only rebellion the system permits.
+     SYSTEM GRAMMAR:
+       - Palette/material: white or one stark saturated ground, faint construction-grid hairlines, one accent plane earned by the headline
+       - Type/composition: monumental grid-constructed letterforms over small neutral grotesk; the layout grid stays visible as part of the design
+       - Topology/navigation: Move by cell, by letter, and by catalog entry.
+       - Controls/state: Reveal construction, snap to cells, and toggle grid visibility as a real state.
+       - Responsive/motion: The page reflows by whole cells; letterforms rebuild cell by cell when content changes.
+     WEB LEVERAGE: CSS grid as the literal visible armature with display letterforms drawn from the same grid tokens
+     QUALITY BAR: board https://impeccable.style/worlds/cards/crouwel-grid-specimen.webp · hero https://impeccable.style/worlds/cards/crouwel-grid-specimen-hero.webp
+  6. a Japanese contemporary high-density site, where tiny type, boxed modules, and utility-red accents pack far more onto one screen than a Western grid would dare
+     SOURCE ID: japanese-high-density-web
+     CREATIVE SPARK: Dozens of boxed modules tile a single scroll, each ruled with hairlines and headed by a small red tab; prices, badges, and nav rails crowd in at tiny sizes, and nothing wastes a pixel of the packed grid.
+     SYSTEM GRAMMAR:
+       - Palette/material: bright white ground, dense black text, a signal utility-red for tabs and prices, cool grays for module borders and fills
+       - Type/composition: a compact gothic sans at small sizes with tight leading; a mosaic of ruled rectangular modules, each with its own small header tab, packed edge to edge.
+       - Topology/navigation: Move by scanning the dense module mosaic, by a persistent multi-row nav rail, and by expandable category accordions in a left rail.
+       - Controls/state: Hovering a module raises its border and reveals secondary actions; tabs switch content in place; badges mark new, sale, and limited states.
+       - Responsive/motion: motion is minimal and functional, and reduced-motion keeps only instant state swaps.
+     WEB LEVERAGE: Build the module mosaic as a dense CSS grid with named template areas and a strict hairline border system, so hundreds of small blocks tile without the whitespace inflation of a default SaaS grid.
+     QUALITY BAR: board https://impeccable.style/worlds/cards/japanese-high-density-web.webp · hero https://impeccable.style/worlds/cards/japanese-high-density-web-hero.webp
+Fuse each challenger before judging it: the challenger supplies the form
+  and its system grammar, the product supplies every fact, and clarity wins
+  conflicts. Weigh the fused result against the assigned direction on exactly
+  two axes, audience identification and product clarity. Losing to strong
+  grounded material is a valid outcome; beating a thin or tool-monoculture
+  list is the point. A fused challenger that wins both axes becomes the build.
+  Close the weighing with a verdict per challenger, decided before any
+  borrowing is considered: wins (beats the assigned direction on both axes),
+  competitive (holds one axis), or declined (loses both). A declined
+  challenger is not spent: name the one discipline of its system the assigned
+  direction lacks, and raise the assigned direction to match before
+  presenting it. A donation transfers ambition and system discipline, never
+  the challenger's clothes. A component treatment, such as a button's shadow
+  or a display face, is clothes, not discipline; one world owns the page.
+  Write each raise as its own named line on the presented direction, and
+  carry every verdict, kept line, and raise into the decision page payload.
+When you can view images, open the QUALITY BAR board and hero for any
+challenger you weigh seriously and for the world you build. They exist as a
+craft bar, the finish level and commitment the build is expected to reach,
+never as a mockup to copy; your surface serves this product, not that render.
+PRODUCT.md and explicit incumbent brand commitments constrain every direction.
+The seed never chooses exact colors, fonts, tokens, or a user preference, and
+it never permits the world and first surface to be selected independently.
+The CREATIVE SPARK is a complete visual system, not a theme or decorative
+reference. Translate every supplied system rule into the product: palette and
+material, type and composition, topology, controls and states, and adaptation.
+Keep the source's visible character, scale, rhythm, and interaction instead of
+reducing vivid grammar to generic nouns. Keep a literal carrier only when it
+becomes functional.
+Ambitious motion, spatial media, or interaction is welcome when it strengthens
+the product without weakening semantics, performance, or fallback behavior.
+MODE RULES (operate, from /Users/pedroscocco2/code/cutline/.claude/skills/impeccable/reference/mode-operate.md). They govern this surface's directions and every comp you write or judge for it, the decision comps included; where shared guidance conflicts, these win.
+DIRECTIONS
+Someone who uses tools like this one should know where everything is before they notice the world. The world lends four things and only these: type, palette, density, and one signature move. It never supplies the layout, the navigation model, or the controls. Colour is part of the world's contribution, and it does real jobs: a committed palette for the shell (a coloured rail or header, a tinted ground), state colours, data series, selection, and the signature move. A grey screen with one accent colour is the category default without the category's polish, not restraint.
+
+Read every candidate, the assigned direction, and every challenger through that limit before you fuse or judge it. A world taken from a tool or instrument the audience operates (a terminal, a scope, a control panel, a cockpit) or from a fictional interface comes back as a costume of that tool on a working screen: take from it only what transfers as type, palette, density, and a signature move, or replace it from your list. When a catalog world's source is itself an interface language, the same limit holds: it lends type, density, palette, and one signature move, while navigation and controls stay the standard ones for the platform, web components on the web and native controls in an app.
+
+Write each direction's first viewport as the product's shell first: the navigation, the work areas and what each is for, the data the visitor reads first and its states, and then where the signature move lives. Expression may never obscure the task, state, or familiar affordance. Name the signature move concretely, so the comp and the build can find it: service health drawn as a transit map, a schedule set in a timetable's column rhythm. A direction whose world shows up only as a colour scheme has not found its move yet. When you weigh fused challengers, product clarity includes reading as a working product of this category.
+COMPS
+The comp is the product screen, in the direction's committed palette: its shell and navigation with a distinct area for each job and, where there is data, filters over what they scope and charts and tables with clear states. The world enters only through type, palette, density, and the one signature move; it never supplies the page's organisation, so a working screen never reads as a newspaper, a poster, or any other artifact of the world. Every control is a standard one the visitor already knows how to use, a web component on the web and the platform's native control in an app: buttons, tabs, inputs, selects, filters, tables with sortable headers, navigation that reads as navigation. Never a costume of the world's own interface: a terminal's function-key bar or command prompt, an instrument's bezel, ruled ledger paper standing in for a table. A comp an engineer could not build from the platform's standard components is a picture of the tool, not the tool. The finish bar is the best product in the category: an aligned grid, consistent spacing, a real type scale, and clear hierarchy. The signature move adds to a screen that is already that clean; it never stands in for it.
+
+Prompt with the screen's real content: the product name, realistic data with plausible values and units, real labels, and one state worth seeing (an alert, a degraded service, an empty filter result), never placeholder tiles. State colours (red for critical, amber for degraded) sit on top of the world's palette only where they carry meaning, and a headline number that moves over time shows its recent history, with the onset marked when something changed.
+
+Comps two and three vary the product's organisation, never its world coverage: the navigation model (side rail, top bar, command-first), how the work areas divide the screen, which data leads, the density, and where the signature move sits. Each must be recognisably different from the first at thumbnail size; a variant only its prompt can tell apart adds no choice. A variant that adds world material, texture, or ornament goes further in the wrong direction; on a working screen, more world is a costume.
+
+Self-check every render: with the name covered, does it read as a product of its category, could the visitor do the task from it, and is it at least as clean as the category standard and more distinctive than it? If it reads as an artifact of the world first, regenerate with the shell and the work areas named region by region and the world held to its four contributions.
+TELEMETRY: once the round resolves, rerun this script once with
+  --from 00f36503de74812cc68d18cc0d9d59b3 --scope direction --mode operate plus what the user did:
+  - chose a card: --kind <assigned|pick|challenger|grounded|canon>, the kind the
+    card declares, adding --chosen <SOURCE ID> when a dealt challenger won (its
+    catalogId, never your card's id) and keeping --register <safer|bolder>
+    when the round came from a steered hand;
+  - asked for another hand instead of choosing: --kind reroll, adding
+    --register <safer|bolder> when they steered it.
+  One ping per attended round the user resolved; when the decision page
+  already sent it, the rerun prints `choice already recorded`. The ping is anonymous, the card kind plus the catalog id when one
+  won; your grounded candidates' names never leave the machine, and the ping
+  is skipped automatically when DO_NOT_TRACK or IMPECCABLE_NO_TELEMETRY is set.
+A user- or brief-pinned decision beats the roll, always.
+ASSIGNED INDEX (restated for truncated readers): 7. Build candidate
+7 of your own grounded list; seed key 00f36503de74812cc68d18cc0d9d59b3.
+SEED REFERENCE: seed:5b42bd8d516a43f9. Write this, never the key, wherever the seed is recorded (the surface brief's FORM line, build-phase start --direction); on this machine --from accepts it in place of the key.
+PRESENTATION (the decision round, condensed from new-work.md; follow it even when your read of that file came back cut):
+- Present this hand on the decision page: write the options payload (`.claude/skills/impeccable/scripts/impeccable serve-question --schema` prints its shape), run `.claude/skills/impeccable/scripts/impeccable serve-question --start --payload <file>`, and open the URL it prints for the user.
+- Code-led round: every card but the declined challengers carries an HTML sketch: one self-contained file of the first viewport only (1440 x 900 for a desktop surface; a phone or native surface sketches the device's first screen and declares it as htmlFrame, e.g. "390x844"; fixed height, overflow hidden) at .impeccable/mocks/decision/<card id>.html, declared as the card's html, with real content from the product, inline CSS, no JavaScript, nothing fetched but Google Fonts, under 200 lines. Serve first, then write the sketches, in parallel subagents where your harness has them; the page draws each as a skeleton as it lands. With image generation, every card still declares a comp path under .impeccable/mocks/decision/ as a flip reserve, canon included, declined challengers excepted. Generate those comps only when --wait prints BUILD PATH FLIPPED, in reading order, each with its prompt sidecar (a.png gets a.png.json).
+- After the last sketch lands, hold `.claude/skills/impeccable/scripts/impeccable serve-question --wait --key <key>`. If your shell hands back a session before --wait exits, keep polling that session until it exits; rerun --wait only after it exits 3 with no answer.
+- Build path: code-led. A surface in operate mode builds in code whatever the project records. With image generation, put "buildPath": {"value": "code", "toggle": true} in the payload, so the user can still flip this one round to comp; without it there is no toggle. Never ask the user about the build path, and never offer to record a flip made on this surface.
+- The structured question tool is the fallback, never the first channel: take it when --start exits 2, when --wait exits 4 after the page closed unanswered, or when your harness cannot hold a blocking --wait at all (say so in your first reply). It carries the same options and asks nothing about the build path.

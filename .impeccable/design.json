@@ -1,0 +1,521 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-06T00:23:12Z",
+  "title": "Design System: Cutline",
+  "extensions": {
+    "colorMeta": {
+      "signal-orange": {
+        "role": "primary",
+        "displayName": "Signal Orange",
+        "canonical": "#FF5414",
+        "tonalRamp": [
+          "#3D1C0F",
+          "#852400",
+          "#BD3300",
+          "#F54300",
+          "#FF6B33",
+          "#FF9770",
+          "#FFC4AD",
+          "#FAEFEB"
+        ]
+      },
+      "ride-dots": {
+        "role": "tertiary",
+        "displayName": "Ride Dots",
+        "canonical": "#E04400",
+        "tonalRamp": [
+          "#3D1D0F",
+          "#852800",
+          "#BD3900",
+          "#F54A00",
+          "#FF7133",
+          "#FF9C70",
+          "#FFC6AD",
+          "#FAEFEB"
+        ]
+      },
+      "ride-dots-night": {
+        "role": "tertiary",
+        "displayName": "Ride Dots, night ground",
+        "canonical": "#FF6A2E",
+        "tonalRamp": [
+          "#3D1C0F",
+          "#852600",
+          "#BD3600",
+          "#F54600",
+          "#FF6E33",
+          "#FF9970",
+          "#FFC5AD",
+          "#FAEFEB"
+        ]
+      },
+      "ride-dots-night-plate": {
+        "role": "tertiary",
+        "displayName": "Ride Dots, night plate",
+        "canonical": "#D43C00",
+        "tonalRamp": [
+          "#3D1C0F",
+          "#852600",
+          "#BD3500",
+          "#F54500",
+          "#FF6D33",
+          "#FF9970",
+          "#FFC4AD",
+          "#FAEFEB"
+        ]
+      },
+      "ride-dots-light-plate": {
+        "role": "tertiary",
+        "displayName": "Ride Dots, ink plate",
+        "canonical": "#FF6A2E",
+        "tonalRamp": [
+          "#3D1C0F",
+          "#852600",
+          "#BD3600",
+          "#F54600",
+          "#FF6E33",
+          "#FF9970",
+          "#FFC5AD",
+          "#FAEFEB"
+        ]
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "Ink",
+        "canonical": "#101216",
+        "tonalRamp": [
+          "#23252A",
+          "#383F4D",
+          "#4F596D",
+          "#67748E",
+          "#8994A9",
+          "#ACB4C3",
+          "#D0D4DD",
+          "#F1F2F3"
+        ]
+      },
+      "ink-secondary": {
+        "role": "secondary",
+        "displayName": "Ink Secondary",
+        "canonical": "#3A3F47",
+        "tonalRamp": [
+          "#242629",
+          "#3C4149",
+          "#555C68",
+          "#6E7887",
+          "#8F97A3",
+          "#B0B6BF",
+          "#D2D5DA",
+          "#F1F2F3"
+        ]
+      },
+      "pale-steel": {
+        "role": "neutral",
+        "displayName": "Pale Steel",
+        "canonical": "#ECEFF2",
+        "tonalRamp": [
+          "#22262B",
+          "#36424F",
+          "#4D5E70",
+          "#637A91",
+          "#8699AC",
+          "#AAB8C5",
+          "#CFD6DE",
+          "#F1F2F4"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface White",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5E5E5E",
+          "#7A7A7A",
+          "#999999",
+          "#B8B8B8",
+          "#D6D6D6",
+          "#F2F2F2"
+        ]
+      },
+      "rule": {
+        "role": "outline",
+        "displayName": "Rule Grey",
+        "canonical": "#C3C9D0",
+        "tonalRamp": [
+          "#232629",
+          "#3A424A",
+          "#535D6A",
+          "#6C7989",
+          "#8D98A5",
+          "#AFB7C0",
+          "#D1D6DB",
+          "#F1F2F3"
+        ]
+      },
+      "on-plate-secondary": {
+        "role": "neutral",
+        "displayName": "On-Plate Secondary",
+        "canonical": "#D6DADF",
+        "tonalRamp": [
+          "#232629",
+          "#3A414A",
+          "#535D6A",
+          "#6B7989",
+          "#8C98A6",
+          "#AFB7C0",
+          "#D1D6DB",
+          "#F1F2F3"
+        ]
+      },
+      "line-data-blue": {
+        "role": "data",
+        "displayName": "Line Data Blue",
+        "canonical": "#2E6BB4",
+        "tonalRamp": [
+          "#192534",
+          "#1B3F6A",
+          "#265996",
+          "#3274C3",
+          "#5D94D5",
+          "#8DB4E2",
+          "#BED4EE",
+          "#EEF2F7"
+        ]
+      },
+      "line-data-blue-plate": {
+        "role": "data",
+        "displayName": "Line Data Blue, plate",
+        "canonical": "#5F9FEC",
+        "tonalRamp": [
+          "#142538",
+          "#0E3D77",
+          "#1457A9",
+          "#1A72DB",
+          "#4992E9",
+          "#7FB2F0",
+          "#B6D3F6",
+          "#ECF2F8"
+        ]
+      },
+      "night-ground": {
+        "role": "neutral",
+        "displayName": "Night Ground",
+        "canonical": "#0F1114",
+        "tonalRamp": [
+          "#23262A",
+          "#39404C",
+          "#515C6C",
+          "#69778C",
+          "#8A96A8",
+          "#ADB6C2",
+          "#D0D5DC",
+          "#F1F2F3"
+        ]
+      },
+      "night-surface": {
+        "role": "neutral",
+        "displayName": "Night Surface",
+        "canonical": "#1B1E23",
+        "tonalRamp": [
+          "#232629",
+          "#3A404B",
+          "#525B6B",
+          "#6B768A",
+          "#8C96A6",
+          "#AEB5C1",
+          "#D1D5DB",
+          "#F1F2F3"
+        ]
+      },
+      "night-ink": {
+        "role": "neutral",
+        "displayName": "Night Ink",
+        "canonical": "#F3F5F7",
+        "tonalRamp": [
+          "#22262B",
+          "#354250",
+          "#4B5E71",
+          "#627A93",
+          "#8599AD",
+          "#A9B8C6",
+          "#CED6DE",
+          "#F1F2F4"
+        ]
+      },
+      "night-ink-secondary": {
+        "role": "secondary",
+        "displayName": "Night Ink Secondary",
+        "canonical": "#BDC3CB",
+        "tonalRamp": [
+          "#242629",
+          "#3A414A",
+          "#535D6A",
+          "#6C7889",
+          "#8D97A5",
+          "#AFB6C0",
+          "#D1D6DB",
+          "#F1F2F3"
+        ]
+      },
+      "night-rule": {
+        "role": "outline",
+        "displayName": "Night Rule",
+        "canonical": "#383D45",
+        "tonalRamp": [
+          "#242629",
+          "#3B4149",
+          "#555C68",
+          "#6E7787",
+          "#8E97A4",
+          "#B0B6BF",
+          "#D2D5DA",
+          "#F1F2F3"
+        ]
+      },
+      "night-line-data-blue": {
+        "role": "data",
+        "displayName": "Line Data Blue, night",
+        "canonical": "#6AA7F0",
+        "tonalRamp": [
+          "#132539",
+          "#0C3D78",
+          "#1157AB",
+          "#1671DE",
+          "#4692EC",
+          "#7DB2F2",
+          "#B5D3F8",
+          "#ECF2F9"
+        ]
+      },
+      "map-ground": {
+        "role": "neutral",
+        "displayName": "Map Ground",
+        "canonical": "#DDE2E7",
+        "tonalRamp": [
+          "#22262A",
+          "#37424E",
+          "#4E5E6F",
+          "#657A90",
+          "#8799AB",
+          "#ABB8C4",
+          "#CFD6DD",
+          "#F1F2F4"
+        ]
+      },
+      "night-map-ground": {
+        "role": "neutral",
+        "displayName": "Night Map Ground",
+        "canonical": "#20242A",
+        "tonalRamp": [
+          "#232629",
+          "#39414B",
+          "#525C6B",
+          "#6A778B",
+          "#8B96A7",
+          "#AEB6C1",
+          "#D1D5DC",
+          "#F1F2F3"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "One monumental number or headline per screen (Archivo condensed, tabular)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Per-option minute counts, sheet titles, Where to? bar."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Plate unit label, blocked-reason line, panel headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Plate statements, permission text, row copy (Roboto 16sp)."
+      },
+      "body-strong": {
+        "displayName": "Body strong",
+        "purpose": "Station names, button labels."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Axis ticks, chips, secondary lines; 14sp is the floor."
+      }
+    },
+    "shadows": [
+      {
+        "name": "float-over-map",
+        "value": "0 2px 6px #0003",
+        "purpose": "Only the floating back button over the map strip."
+      }
+    ],
+    "motion": [
+      {
+        "name": "container-transform-line-to-spine",
+        "value": "Material container transform; line swells into plate, turns 90deg into the route spine",
+        "purpose": "Signature interaction. Not built yet; a promise. An instant cut when Remove animations is on."
+      }
+    ],
+    "breakpoints": [],
+    "materialRoles": {
+      "primary": "#3F1AC4",
+      "onPrimary": "#FFFFFF",
+      "secondary": "#3A3F47",
+      "tertiaryRide": "#E04400",
+      "surface": "#FFFFFF",
+      "background": "#ECEFF2",
+      "outline": "#3A3F47",
+      "outlineVariant": "#C3C9D0",
+      "inverseSurface": "#101216",
+      "night": {
+        "primary": "#B7ABFF",
+        "onPrimary": "#101216",
+        "secondary": "#BDC3CB",
+        "tertiaryRide": "#FF6A2E",
+        "surface": "#1B1E23",
+        "background": "#0F1114",
+        "outlineVariant": "#383D45",
+        "inverseSurface": "#F3F5F7"
+      }
+    },
+    "lineForm": {
+      "dots": "rider rides",
+      "solid": "bicycle carriage allowed",
+      "outline": "space not guaranteed",
+      "hatched": "unconfirmed",
+      "cut": "not allowed"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "custom",
+      "refersTo": "button-primary",
+      "description": "Indigo pill pinned at the bottom of a screen; the single primary action.",
+      "html": "<button class=\"ds-btn\">See the route</button>",
+      "css": ".ds-btn{display:flex;align-items:center;justify-content:center;gap:8px;height:58px;padding:0 28px;border-radius:29px;border:0;background:#3F1AC4;color:#FFFFFF;font:600 16px Roboto,sans-serif;font-feature-settings:'tnum' 1}.ds-btn:hover{background:#3414A8}.ds-btn:focus-visible{outline:3px solid #2E6BB4;outline-offset:3px}.ds-btn:active{background:#3A3F47}.ds-btn.go{background:#3F1AC4;color:#FFFFFF}.ds-btn.go:hover{background:#FF6A2E}"
+    },
+    {
+      "name": "Start Ride Button",
+      "kind": "custom",
+      "refersTo": "button-start-ride",
+      "description": "Indigo pill with an open-in-new icon; hands off to Google Maps.",
+      "html": "<button class=\"ds-btn go\">Start ride</button>",
+      "css": ".ds-btn{display:flex;align-items:center;justify-content:center;gap:8px;height:58px;padding:0 28px;border-radius:29px;border:0;background:#3F1AC4;color:#FFFFFF;font:600 16px Roboto,sans-serif;font-feature-settings:'tnum' 1}.ds-btn:hover{background:#3414A8}.ds-btn:focus-visible{outline:3px solid #2E6BB4;outline-offset:3px}.ds-btn:active{background:#3A3F47}.ds-btn.go{background:#3F1AC4;color:#FFFFFF}.ds-btn.go:hover{background:#FF6A2E}"
+    },
+    {
+      "name": "Preference Chips",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Ranking preference; the selected chip fills with ink.",
+      "html": "<div class=\"ds-chips\"><span class=\"ds-chip on\">Least riding</span><span class=\"ds-chip\">Fastest</span><span class=\"ds-chip\">Fewest changes</span></div>",
+      "css": ".ds-chips{display:flex;gap:8px}.ds-chip{height:40px;padding:0 14px;display:flex;align-items:center;border-radius:8px;border:1.5px solid #3A3F47;font:500 14px Roboto,sans-serif;color:#101216}.ds-chip.on{background:#101216;color:#ECEFF2;border-color:#101216}"
+    },
+    {
+      "name": "Search Bar",
+      "kind": "input",
+      "refersTo": "search-bar",
+      "description": "Thumb-zone destination field in the dock.",
+      "html": "<div class=\"ds-search\"><b>Where to?</b></div>",
+      "css": ".ds-search{height:68px;width:340px;border-radius:34px;background:#fff;box-shadow:inset 0 0 0 2.5px #101216;display:flex;align-items:center;padding:0 22px}.ds-search b{font:800 27px Archivo,sans-serif;font-stretch:80%;color:#101216}.ds-search:focus-within{box-shadow:inset 0 0 0 4px #101216}"
+    },
+    {
+      "name": "Answer Plate",
+      "kind": "card",
+      "refersTo": "plate",
+      "description": "The one reversed panel: the monumental riding number and its line.",
+      "html": "<div class=\"ds-plate\"><div class=\"ds-top\"><span class=\"ds-num\">8</span><span class=\"ds-lab\">min<br>riding</span></div><div class=\"ds-line\"><i class=\"ds-ride\" style=\"left:5%;width:12%\"></i><i class=\"ds-tr\" style=\"left:20%;width:55%;background:#5F9FEC\"></i><i class=\"ds-ride\" style=\"left:78%;width:8%\"></i></div></div>",
+      "css": ".ds-plate{width:340px;padding:14px 16px 16px;background:#101216;color:#fff;border-radius:18px}.ds-top{display:flex;align-items:flex-end;gap:10px;margin-bottom:16px}.ds-num{font:800 112px/.8 Archivo,sans-serif;font-stretch:70%;font-feature-settings:'tnum' 1}.ds-lab{font:700 25px/1.05 Archivo,sans-serif;font-stretch:80%}.ds-line{position:relative;height:16px;width:320px}.ds-line>*{position:absolute;top:0;bottom:0}.ds-ride{background:radial-gradient(circle,#E04400 3px,transparent 3.4px) left center/10px 8px repeat-x}.ds-tr{top:1px;bottom:1px;border-radius:2px;background:#2E6BB4}.ds-out{background:transparent;box-shadow:inset 0 0 0 3px #2E6BB4}.ds-hat{background:repeating-linear-gradient(135deg,#2E6BB4 0 4px,transparent 4px 8px)}.ds-cut{top:-3px;bottom:-3px;width:0;color:#101216}.ds-cut:before,.ds-cut:after{content:'';position:absolute;top:0;bottom:0;width:3px;background:currentColor;transform:skewX(-18deg)}.ds-cut:before{left:-5px}.ds-cut:after{left:3px}"
+    },
+    {
+      "name": "Line Forms",
+      "kind": "custom",
+      "refersTo": "line-form-language",
+      "description": "Dots ride; solid allowed; outline space not guaranteed; hatched unconfirmed; a visible cut not allowed.",
+      "html": "<div class=\"ds-forms\"><div class=\"ds-line\"><i class=\"ds-ride\" style=\"left:0;width:30%\"></i><i class=\"ds-tr\" style=\"left:34%;width:60%\"></i></div><div class=\"ds-line\"><i class=\"ds-ride\" style=\"left:0;width:30%\"></i><i class=\"ds-tr ds-out\" style=\"left:34%;width:60%\"></i></div><div class=\"ds-line\"><i class=\"ds-ride\" style=\"left:0;width:30%\"></i><i class=\"ds-tr ds-hat\" style=\"left:34%;width:60%\"></i></div><div class=\"ds-line\"><i class=\"ds-ride\" style=\"left:0;width:30%\"></i><i class=\"ds-cut\" style=\"left:34%\"></i></div></div>",
+      "css": ".ds-forms{display:grid;gap:18px}.ds-line{position:relative;height:16px;width:320px}.ds-line>*{position:absolute;top:0;bottom:0}.ds-ride{background:radial-gradient(circle,#E04400 3px,transparent 3.4px) left center/10px 8px repeat-x}.ds-tr{top:1px;bottom:1px;border-radius:2px;background:#2E6BB4}.ds-out{background:transparent;box-shadow:inset 0 0 0 3px #2E6BB4}.ds-hat{background:repeating-linear-gradient(135deg,#2E6BB4 0 4px,transparent 4px 8px)}.ds-cut{top:-3px;bottom:-3px;width:0;color:#101216}.ds-cut:before,.ds-cut:after{content:'';position:absolute;top:0;bottom:0;width:3px;background:currentColor;transform:skewX(-18deg)}.ds-cut:before{left:-5px}.ds-cut:after{left:3px}"
+    },
+    {
+      "name": "Option Row",
+      "kind": "custom",
+      "refersTo": "option-row",
+      "description": "Compact ruled alternative on the shared clock.",
+      "html": "<div class=\"ds-opt\"><div class=\"ds-l1\"><span class=\"ds-n\">9</span><span class=\"ds-u\">min riding</span><span class=\"ds-a\">Arrive 10:58</span></div><div class=\"ds-d\">Mildmay, 10:21 from Camden Road</div><div class=\"ds-line\"><i class=\"ds-ride\" style=\"left:12%;width:11%\"></i><i class=\"ds-tr\" style=\"left:28%;width:47%\"></i></div></div>",
+      "css": ".ds-opt{width:340px;padding:10px 0 11px;border-bottom:1px solid #C3C9D0;color:#101216}.ds-l1{display:flex;align-items:baseline;gap:6px}.ds-n{font:800 34px/1 Archivo,sans-serif;font-stretch:70%}.ds-u{font:500 14px Roboto,sans-serif}.ds-a{margin-left:auto;font:500 14px Roboto,sans-serif}.ds-d{font:400 14px Roboto,sans-serif;color:#3A3F47;margin:1px 0 8px}.ds-line{width:340px;height:12px}.ds-line{position:relative;}.ds-line>*{position:absolute;top:0;bottom:0}.ds-ride{background:radial-gradient(circle,#E04400 3px,transparent 3.4px) left center/10px 8px repeat-x}.ds-tr{top:1px;bottom:1px;border-radius:2px;background:#2E6BB4}.ds-out{background:transparent;box-shadow:inset 0 0 0 3px #2E6BB4}.ds-hat{background:repeating-linear-gradient(135deg,#2E6BB4 0 4px,transparent 4px 8px)}.ds-cut{top:-3px;bottom:-3px;width:0;color:#101216}.ds-cut:before,.ds-cut:after{content:'';position:absolute;top:0;bottom:0;width:3px;background:currentColor;transform:skewX(-18deg)}.ds-cut:before{left:-5px}.ds-cut:after{left:3px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Cut Line",
+    "overview": "Every journey is one line drawn to scale on a shared clock, and bike permission is drawn into the line itself. The surface refuses the map-first planner; the answer arrives as one ink plate with a monumental number, and everything else is dense, ruled and quiet. Signal orange only ever means you, riding. Material 3 governs structure; the brand expresses through colour roles, type, shape and motion.",
+    "keyCharacteristics": [
+      "One line per option, all options on one shared minute scale.",
+      "Permission is carried by line form first, colour second.",
+      "Exactly one reversed ink plate per screen, reserved for the answer.",
+      "Dense ruled rows for alternatives and blocked options; no card stacks.",
+      "Numerals and titles in condensed Archivo, everything else in Roboto, all figures tabular."
+    ],
+    "rules": [
+      {
+        "name": "The Orange Means You Rule",
+        "body": "Signal orange marks the rider riding: ride dots and the Home field. It never fills a control, a warning, an error, a hover, or decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Plate Is The Only Reversed Panel Rule",
+        "body": "Ink fills the plate. No other surface reverses against the ground.",
+        "section": "colors"
+      },
+      {
+        "name": "The Data Colour Rule",
+        "body": "Real transit line colours appear small and only as data about a service.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Dots Rule",
+        "body": "Ride dots use #E04400 on light grounds and #D43C00 on the night plate.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Always Rule",
+        "body": "Tabular figures are on for the whole app.",
+        "section": "typography"
+      },
+      {
+        "name": "The Fourteen Floor Rule",
+        "body": "Nothing is set below 14sp.",
+        "section": "typography"
+      },
+      {
+        "name": "The Numbers Are Condensed Rule",
+        "body": "Numerals and headlines use Archivo condensed; running text and controls use Roboto.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tonal Not Shadowed Rule",
+        "body": "Hierarchy comes from the plate, tonal surfaces and rules. A shadow is allowed only where a control floats over the map.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do show every option on the one shared minute scale, riding first.",
+      "Do put permission in the line's form and state it in words with its source beside the train leg.",
+      "Do show uncertain options (hatched, outline) ranked below confirmed ones with clear warnings.",
+      "Do keep exactly one reversed ink plate per screen, holding the answer.",
+      "Do keep alternatives and \"not possible\" rows dense and ruled.",
+      "Do keep touch targets at 48dp or more and type at 14sp or more.",
+      "Do design the dark scheme in its own right, with the plate reversing to Night Ink."
+    ],
+    "donts": [
+      "Don't use orange for anything but the rider riding and the Home field; controls are indigo.",
+      "Don't let a real line colour become an accent or a fill larger than a leg.",
+      "Don't present a route the rules definitely forbid as an option; show the cut and the reason instead.",
+      "Don't label an unconfirmed leg as solid; hatched means unconfirmed.",
+      "Don't open on a map with a floating search pill, or stack route cards.",
+      "Don't frame results as \"cycling wins\"; rank by the rider's preference."
+    ]
+  }
+}
