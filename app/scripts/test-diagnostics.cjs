@@ -34,13 +34,14 @@ async function main() {
   assert.equal(batches[0][0].environment, 'development');
   assert.ok(batches[0][0].occurred_at);
   const captured = [];
+  const trailed = [];
   const apiModule = { exports: {} };
   let reply = async () => ({ status: 200, ok: true, text: async () => '{"results":[]}' });
   vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/api.ts', 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
   }).outputText, {
     module: apiModule, exports: apiModule.exports,
-    require: () => ({ ...d, recordDiagnostic: (e) => captured.push(e) }),
+    require: () => ({ ...d, recordDiagnostic: (e) => captured.push(e), trail: (...step) => trailed.push(step) }),
     setTimeout, clearTimeout, AbortController, Headers, performance, TypeError,
     fetch: async (_, init) => { assert.ok(init.headers.get('x-cutline-request-id')); return reply(); },
   });
@@ -48,6 +49,7 @@ async function main() {
   assert.equal(captured.at(-1).outcome, 'ok');
   assert.equal(captured.at(-1).route, '/v1/places');
   assert.ok(!JSON.stringify(captured).includes('private-address'));
+  assert.ok(trailed.length > 0 && !JSON.stringify(trailed).includes('private-address')); // Reports never carry queries.
   reply = async () => ({ status: 502, ok: false, text: async () => '{"detail":"provider failed"}' });
   await assert.rejects(apiModule.exports.api.health('http://localhost:8787'));
   assert.equal(captured.at(-1).outcome, 'http_error');
