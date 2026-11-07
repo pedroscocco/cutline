@@ -42,6 +42,8 @@ export function SettingsScreen({ settings, update, onBack }: { settings: Setting
           <Chip label="Standard bike" on={settings.bike === 'conventional'} onPress={() => update({ bike: 'conventional' })} />
           <Chip label="Non-folding e-bike" on={settings.bike === 'ebike'} onPress={() => update({ bike: 'ebike' })} />
         </View>
+        <H>Reports</H>
+        <Text style={[type.bodyS, { color: t.ink2 }]}>See something off? Shake the phone, or tap with three fingers. You can draw on the screenshot and add a note.</Text>
         <H>Server</H>
         <TextInput value={url} onChangeText={setUrl} autoCapitalize="none" autoCorrect={false} keyboardType="url" accessibilityLabel="Server address"
           selectionColor={t.act} style={[type.body, st.input, { color: t.ink, backgroundColor: t.surface, borderColor: t.rule }]} />

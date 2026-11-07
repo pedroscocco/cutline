@@ -8,6 +8,7 @@ import type { CycleLeg, Option, Place, StationLeg, TrainLeg } from '../api';
 import { FormSwatch, JourneyLine } from '../components/Line';
 import { Button, Icon, IconButton } from '../components/ui';
 import { axisFor, formOf, segmentsOf } from '../lines';
+import { trail } from '../report/trail';
 import { clock, hhmm, legible, mins, short, textOn, type, useT } from '../theme';
 import { statusWords } from './Results';
 
@@ -65,6 +66,7 @@ export function Route({ option: o, from, to, onBack }: { option: Option; from: P
   const turnAxis = useMemo(() => axisFor([o]), [o]);
   const firstCycle = o.legs.find((l): l is CycleLeg => l.type === 'cycle');
   const openMaps = () => {
+    trail('open_maps');
     const end = firstCycle?.polyline[firstCycle.polyline.length - 1] ?? [to.lat, to.lon];
     const dest = `${end[0]},${end[1]}`;
     const web = `https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=bicycling`;

@@ -1,4 +1,5 @@
 import { diagnosticId, diagnosticRoute, recordDiagnostic, setDiagnosticServer } from './diagnostics';
+import { trail } from './report/trail';
 
 // Typed client for the Cutline engine API (engine/cutline/api.py).
 
@@ -158,6 +159,7 @@ async function call<T>(base: string, path: string, init?: RequestInit, timeoutMs
     throw e;
   } finally {
     clearTimeout(timer);
+    trail('request', `${diagnosticRoute(path)} ${status || outcome} ${Math.round(performance.now() - started)}ms`, requestId);
     recordDiagnostic({ kind: 'request', request_id: requestId, route: diagnosticRoute(path),
       duration_ms: Math.min(performance.now() - started, 3600000), status, outcome }, base);
   }
@@ -199,6 +201,7 @@ export const api = {
       body: JSON.stringify(req),
     }, 15000),
   planJob: (base: string, id: string) => call<PlanResponse>(base, `/v1/plan/job/${id}`, undefined, 10000),
+  submitReport: (base: string, report: object) => api.op<{ id: string }>(base, 'submit_report', report, 30000),
   plan: (base: string, req: PlanRequest) =>
     call<PlanResponse>(base, '/v1/plan', {
       method: 'POST',

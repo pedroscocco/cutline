@@ -12,6 +12,7 @@ const KEY = 'cutline.diagnostics.v1';
 const MAX = 100;
 export const diagnosticId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 const session = diagnosticId();
+export const diagnosticSession = session;
 const build = (process.env.EXPO_PUBLIC_BUILD_ID ?? 'unknown').replace(/[^a-zA-Z0-9_.-]/g, '_').slice(0, 80) || 'unknown';
 const environment = __DEV__ ? 'development' : 'release';
 type Pending = { base: string; event: DiagnosticEvent };

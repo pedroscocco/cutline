@@ -46,6 +46,13 @@ sheets: most problems found so far were visible there and invisible in the numbe
 The emulator's frame rate can't be trusted for sustained motion: plain native
 scrolling only reaches about 7 fps there, so judge smoothness on a real phone.
 
+## Reporting a problem from the app
+
+Shake the phone, or tap with three fingers. Draw on the screenshot, pick a kind, add a
+note and send. It reaches the engine as a report with the recent actions attached (see
+[in-app reports](../docs/development/diagnostics.md#in-app-reports)). `trail()` in
+`src/report/trail.ts` adds a step to that log: never pass it typed text.
+
 ## Screens
 
 - **Home:** today's Overground bike windows on the cut line, saved Home and Work,
@@ -60,7 +67,7 @@ scrolling only reaches about 7 fps there, so judge smoothness on a real phone.
 - **Route:** map strip, leave-by time, and the leg-by-leg spine with the bike rule,
   source and checked date for each train. "Start ride in Maps" hands off to Google
   Maps.
-- **Settings:** cycling cap, pace, bike type and server address.
+- **Settings:** cycling cap, pace, bike type, server address and how to report a problem.
 
 The design system is in [`../DESIGN.md`](../DESIGN.md).
 

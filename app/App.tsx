@@ -1,16 +1,21 @@
 import { Roboto_400Regular, Roboto_500Medium, Roboto_700Bold } from '@expo-google-fonts/roboto';
 import { useFonts } from 'expo-font';
+import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
 import { StatusBar } from 'expo-status-bar';
 import { useIsRestoring } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { BackHandler, StyleSheet, useColorScheme, View } from 'react-native';
+import { BackHandler, StyleSheet, useColorScheme, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { captureScreen } from 'react-native-view-shot';
 
 import type { Option, Place, PlanRequest } from './src/api';
 import { persistOptions, queryClient, usePlan } from './src/query';
+import { type Capture, ReportSheet } from './src/report/ReportSheet';
+import { trail, trailSnapshot } from './src/report/trail';
+import { useShake } from './src/report/useShake';
 import { Home } from './src/screens/Home';
 import { PlanSheet } from './src/screens/PlanSheet';
 import { Results } from './src/screens/Results';
@@ -54,6 +59,7 @@ function Layer({ on, children }: { on: boolean; children: ReactNode }) {
 
 function Main() {
   const { settings, update, loaded } = useSettings();
+  const size = useWindowDimensions();
   const [stack, setStack] = useState<Screen[]>(['home']);
   const screen = stack[stack.length - 1];
   const push = (s: Screen) => setStack((st) => [...st, s]);
@@ -68,19 +74,27 @@ function Main() {
   const [route, setRoute] = useState<Option | null>(null);
   const [picking, setPicking] = useState<Picking>('to');
   const [sheet, setSheet] = useState(false);
+  const [report, setReport] = useState<Capture | null>(null);
 
-  useEffect(() => {
-    (async () => {
+  const locate = useCallback(async () => {
+    setLocating(true);
+    try {
       const { status } = await Location.requestForegroundPermissionsAsync();
+      trail('location_permission', status);
       if (status !== 'granted') return;
       const pos = (await Location.getLastKnownPositionAsync({ maxAge: 600000 }))
         ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
-      if (!pos) return;
+      if (!pos) { trail('location_failed', 'no position'); return; }
       const p = { label: 'Current location', lat: pos.coords.latitude, lon: pos.coords.longitude };
       setHere(p);
       setFrom((f) => f ?? p);
-    })().catch(() => {}).finally(() => setLocating(false));
+    } catch (e: any) {
+      trail('location_failed', e?.message);
+    } finally {
+      setLocating(false);
+    }
   }, []);
+  useEffect(() => { locate(); }, [locate]);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -100,9 +114,19 @@ function Main() {
     ? 'Still finding your location. Allow location access, or go back and tap the start to choose one.'
     : planError;
 
+  useEffect(() => { trail('screen', screen); }, [screen]);
+  useEffect(() => { trail(sheet ? 'plan_sheet_open' : 'plan_sheet_closed'); }, [sheet]);
+  useEffect(() => { trail('preference', settings.preference); }, [settings.preference]);
+  useEffect(() => { if (error) trail('error', error); }, [error]);
+  const planDone = !!plan?.progress?.done;
+  const optionCount = plan?.options.length;
+  useEffect(() => { if (planDone) trail('plan_done', `${optionCount} options`); }, [planDone, optionCount]);
+
   const go = (p: Place) => {
+    trail('destination', p.type);
     setTo(p);
     if (planError) refresh(); // asking again after a failure must try again
+    if (!from) locate();
     update({ recents: [p, ...settings.recents.filter((r) => r.label !== p.label)].slice(0, 5) });
     setStack(['home', 'results']);
   };
@@ -129,11 +153,29 @@ function Main() {
   }, [when, plan?.progress?.job_id]);
   const sub = when ? `${dayLabel(when)}, ${localIso(when).slice(11)}` : `${dayLabel(new Date())}, now`;
 
+  // Shake, or tap with three fingers, to report what's on screen. The screenshot comes
+  // first, before anything of ours covers it.
+  const closeReport = useCallback(() => setReport(null), []);
+  const startReport = async () => {
+    if (report) return;
+    const at = new Date().toISOString();
+    const actions = trailSnapshot();
+    const image = await captureScreen({ format: 'jpg', quality: 0.7, result: 'base64', handleGLSurfaceViewOnAndroid: true }).catch(() => null);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    setReport({ image, at, screen: sheet ? 'plan sheet' : screen, actions });
+  };
+  useShake(startReport, !report);
+
   // Paint Home once, complete, rather than filling it in piece by piece.
   if (!loaded || restoring) return null;
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1 }} onTouchStart={(e) => {
+      const { pageX, pageY, touches } = e.nativeEvent;
+      trail('touch', `${Math.round((pageX / size.width) * 100)}%,${Math.round((pageY / size.height) * 100)}%`);
+      if (touches.length >= 3) startReport();
+    }}>
+      <View style={StyleSheet.absoluteFill} importantForAccessibility={report ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={!!report}>
       <Layer on={screen === 'home'}>
         <Home settings={settings} here={from} locating={locating} onSettings={() => push('settings')}
           onWhereTo={() => openSearch('to')} onPickFrom={() => openSearch('from')} onLater={() => setSheet(true)}
@@ -143,7 +185,7 @@ function Main() {
         <Layer on={screen === 'results'}>
           <Results title={`${from?.label === 'Current location' ? 'Here' : short(from?.label ?? 'Start')} to ${to ? short(to.label) : ''}`} sub={sub} plan={plan} error={error}
             loading={loading || (locating && !from)} preference={settings.preference} onPreference={(p) => update({ preference: p })}
-            onBack={pop} onTime={() => setSheet(true)} onRetry={refresh} nowM={nowForAxis}
+            onBack={pop} onTime={() => setSheet(true)} onRetry={from ? refresh : locate} nowM={nowForAxis}
             onOpen={(o) => { setRoute(o); push('route'); }} />
         </Layer>
       )}
@@ -163,6 +205,8 @@ function Main() {
         <PlanSheet value={when} serverUrl={settings.serverUrl} onClose={() => setSheet(false)}
           onPick={(d) => { setWhen(d); setSheet(false); if (screen === 'home') openSearch('to'); }} />
       )}
+      </View>
+      {report && <ReportSheet capture={report} serverUrl={settings.serverUrl} onClose={closeReport} />}
     </View>
   );
 }

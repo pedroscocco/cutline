@@ -7,6 +7,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import type { Option, PlanResponse, Preference, TrainLeg } from '../api';
 import { FormSwatch, JourneyLine } from '../components/Line';
 import { AppBar, AxisLabels, Button, IconButton, PreferenceChips } from '../components/ui';
+import { trail } from '../report/trail';
 import { axisFor, formOf, holdAxis, type Axis, segmentsOf } from '../lines';
 import { hhmm, legible, mins, short, type, useT } from '../theme';
 
@@ -167,6 +168,7 @@ export function Results({ title, sub, plan, error, loading, preference, onPrefer
     ghostOpacity.set(withTiming(0, { duration: 130 }, (done) => { if (done) scheduleOnRN(setGhost, null); }));
   };
   const pick = (o: Option) => {
+    trail('pick_option', o.title);
     const row = rowRefs.current.get(o.id);
     if (calm || ghost || !row || !plateRef.current) { setPicked({ key: pickKey, id: o.id }); return; }
     // Measured against this screen: Android window coordinates skip the status bar.
