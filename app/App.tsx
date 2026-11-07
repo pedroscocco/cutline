@@ -8,6 +8,7 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, StyleSheet, useColorScheme, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { captureScreen } from 'react-native-view-shot';
 
@@ -214,15 +215,18 @@ function Main() {
           onPlace={go} onAddPlace={addPlace} onEditPlace={editPlace} />
       </Layer>
       {stack.includes('results') && (
-        <Layer on={screen === 'results'}>
+        // Stays visible under the route, so the route can fade in over it.
+        <Layer on={screen === 'results' || screen === 'route'}>
           <Results title={`${from?.label === 'Current location' ? 'Here' : short(from?.label ?? 'Start')} to ${to ? short(to.label) : ''}`} sub={sub} plan={plan} error={error}
             loading={loading || (locating && !from)} preference={settings.preference} onPreference={(p) => update({ preference: p })}
-            onBack={pop} onTime={() => setSheet(true)} onRetry={from ? refresh : locate} nowM={nowForAxis} planningNow={when === null} active={screen === 'results'}
+            onBack={pop} onTime={() => setSheet(true)} onRetry={from ? refresh : locate} nowM={nowForAxis} planningNow={when === null}
             onOpen={(o) => { setRoute(o); push('route'); }} />
         </Layer>
       )}
       {stack.includes('route') && route && from && to && (
-        <Layer on={screen === 'route'}><Route option={route} from={from} to={to} onBack={pop} /></Layer>
+        <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(160)} style={StyleSheet.absoluteFill}>
+          <Layer on={screen === 'route'}><Route option={route} from={from} to={to} onBack={pop} /></Layer>
+        </Animated.View>
       )}
       {stack.includes('search') && (
         <Layer on={screen === 'search'}>

@@ -1,18 +1,15 @@
-import { type ComponentRef, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, FadeIn, FadeOut, interpolate, LinearTransition, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { scheduleOnRN } from 'react-native-worklets';
 
 import type { Option, PlanResponse, Preference, TrainLeg } from '../api';
 import { FormSwatch, JourneyBand, type Labelled } from '../components/Line';
-import { AppBar, AxisLabels, Button, Icon, IconButton, Notice, PreferenceBar } from '../components/ui';
+import { AppBar, AxisLabels, Button, Icon, IconButton, type IconName, Notice, PreferenceBar } from '../components/ui';
 import { axisFor, formOf, holdAxis, type Axis, segmentsOf } from '../lines';
 import { useNow } from '../now';
 import { trail } from '../report/trail';
 import { hhmm, legible, mins, short, type, useT } from '../theme';
-
-type Rect = { x: number; y: number; width: number; height: number };
 
 const trainsOf = (o: Option) => o.legs.filter((l): l is TrainLeg => l.type === 'train');
 const firstTrain = (o: Option) => trainsOf(o)[0];
@@ -125,50 +122,84 @@ function Progress({ completed, total, pending }: { completed: number; total: num
   );
 }
 
+type Metric = 'riding' | 'total' | 'changes';
+
+/** The figure the list is sorted by: shown on the right, named, with its own icon. */
+const KEY: Record<Preference, Metric> = { least_cycling: 'riding', fastest: 'total', balanced: 'total', fewest_changes: 'changes' };
+const METRIC_ICON: Record<Metric, IconName> = { riding: 'directions-bike', total: 'schedule', changes: 'swap-horiz' };
+
+function valueOf(o: Option, m: Metric): [number, string] {
+  if (m === 'riding') return [o.cycle_min, o.kind === 'cycle_only' ? 'min, all riding' : 'min riding'];
+  if (m === 'total') return [o.duration_min, 'min total'];
+  return [o.changes, o.changes === 1 ? 'change' : 'changes'];
+}
+
 function Figure({ n, unit, size, colour }: { n: number; unit: string; size: number; colour: string }) {
   return (
     <View style={st.fig}>
       <Text style={[type.display, { fontSize: size, lineHeight: size, color: colour }]}>{n}</Text>
-      <Text style={[type.title, { fontSize: Math.max(12, Math.round(size * 0.36)), lineHeight: Math.max(13, Math.round(size * 0.36) + 1), color: colour, paddingBottom: 2 }]}>{unit}</Text>
+      <Text style={[type.title, { fontSize: Math.max(12, Math.round(size * 0.42)), lineHeight: Math.max(13, Math.round(size * 0.42) + 1), color: colour, paddingBottom: 1 }]}>{unit}</Text>
+    </View>
+  );
+}
+
+/** Bike, or bike and train(s): what kind of journey this is, at a glance. */
+function Modes({ o, colour, bg }: { o: Option; colour: string; bg: string }) {
+  const trains = trainsOf(o).length;
+  return (
+    <View style={[st.modes, { backgroundColor: bg }]} accessibilityElementsHidden importantForAccessibility="no">
+      <Icon name="directions-bike" size={18} color={colour} />
+      {trains > 0 && <Icon name="add" size={12} color={colour} />}
+      {Array.from({ length: Math.min(trains, 2) }, (_, i) => <Icon key={i} name="train" size={18} color={colour} />)}
     </View>
   );
 }
 
 // A route card. Every card carries what you need to decide; details live behind a tap.
 // Cards only re-render when their own option or the clock changes.
-const Card = memo(function Card({ o, axis, preference, top, sameTrain, wayForward, now, nowM, onPick, onRef }: {
+const Card = memo(function Card({ o, axis, preference, top, sameTrain, wayForward, now, nowM, onPick }: {
   o: Option; axis: Axis; preference: Preference; top: boolean; sameTrain: boolean; wayForward: boolean;
-  now: Date | null; nowM?: number; onPick: (o: Option) => void; onRef: (id: string, v: ComponentRef<typeof View> | null) => void;
+  now: Date | null; nowM?: number; onPick: (o: Option) => void;
 }) {
   const t = useT();
   const fg = top ? t.onPlate : t.ink;
-  const fg2 = top ? t.onPlate2 : t.ink2;
-  const size = sameTrain ? 26 : top ? 40 : 34;
+  const big = sameTrain ? 28 : top ? 42 : 36;
+  const small = sameTrain ? 20 : 24;
   const segs = useMemo(() => labelled(o, now ? nowM : undefined), [o, now, nowM]);
   const [leaveTop, leaveBig] = leaveOf(o, now);
+  const leave = `${leaveTop} ${leaveBig}`;
   const tr = firstTrain(o);
   const what = sameTrain && tr ? `Same ${tr.line_name} train, from ${short(tr.from)}` : whatOf(o);
   const rule = sameTrain ? null : ruleOf(o, wayForward);
-  const figures = o.kind === 'cycle_only'
-    ? <Figure n={o.cycle_min} unit={'min\nall riding'} size={size} colour={fg} />
-    : preference === 'fastest'
-      ? <><Figure n={o.duration_min} unit={'min\ntotal'} size={size} colour={fg} /><Figure n={o.cycle_min} unit={'min\nriding'} size={size} colour={fg} /></>
-      : <><Figure n={o.cycle_min} unit={'min\nriding'} size={size} colour={fg} /><Figure n={o.duration_min} unit={'min\ntotal'} size={size} colour={fg} /></>;
+  const key = KEY[preference];
+  // Left: the other figures, total first. A ride alone has one figure, so it doesn't repeat.
+  const others: Metric[] = o.kind === 'cycle_only'
+    ? (key === 'changes' ? ['riding'] : [])
+    : (['total', 'riding'] as Metric[]).filter((m) => m !== key);
+  const [keyN, keyUnit] = valueOf(o, key);
   return (
     <Animated.View entering={FadeIn.duration(200)} layout={LinearTransition.duration(220)}>
-      <View ref={(v) => onRef(o.id, v)} collapsable={false}>
+      <View>
         <Pressable onPress={() => onPick(o)} accessibilityRole="button" accessibilityHint="Opens the route"
-          accessibilityLabel={`${o.cycle_min} minutes riding, ${o.duration_min} minutes total. ${leaveTop} ${leaveBig}. ${what}.${rule ? ` ${rule}.` : ''}`}
+          accessibilityLabel={`${keyN} ${keyUnit}. ${others.map((m) => valueOf(o, m).join(' ')).join(', ')}. ${leave}. ${what}.${rule ? ` ${rule}.` : ''}`}
           style={[st.card, sameTrain && st.compact, top ? { backgroundColor: t.plate } : { backgroundColor: t.card, borderColor: t.rule, borderWidth: StyleSheet.hairlineWidth }]}>
           <View style={st.head}>
-            <View style={st.figs}>{figures}</View>
-            <View style={st.leave}>
-              <Text style={[type.bodyS, { color: fg2, textAlign: 'right' }]}>{leaveTop}</Text>
-              <Text style={[type.display, { fontSize: sameTrain ? 17 : 20, lineHeight: sameTrain ? 19 : 22, color: fg, textAlign: 'right' }]}>{leaveBig}</Text>
+            <View style={{ flexShrink: 1, gap: 6 }}>
+              <Modes o={o} colour={fg} bg={top ? 'rgba(255,255,255,0.12)' : t.band} />
+              <View style={st.figs}>{others.map((m) => { const [n, unit] = valueOf(o, m); return <Figure key={m} n={n} unit={unit} size={small} colour={fg} />; })}</View>
+            </View>
+            <View style={st.key}>
+              <Text style={[type.display, { fontSize: big, lineHeight: big, color: fg, textAlign: 'right' }]}>{keyN}</Text>
+              <View style={st.keyLabel}>
+                <Icon name={METRIC_ICON[key]} size={16} color={fg} />
+                <Text style={[type.title, { fontSize: 15, lineHeight: 17, color: fg }]}>{keyUnit}</Text>
+              </View>
             </View>
           </View>
           {!sameTrain && <View style={{ marginTop: 10 }}><JourneyBand segs={segs} axis={axis} onPlate={top} /></View>}
-          {(o.kind === 'hybrid' || sameTrain) && <Text style={[type.bodyS, { color: top ? t.onPlate2 : t.ink, marginTop: sameTrain ? 4 : 6 }]} numberOfLines={2}>{what}</Text>}
+          <Text style={[type.bodyS, { color: top ? t.onPlate2 : t.ink, marginTop: sameTrain ? 4 : 6 }]} numberOfLines={2}>
+            <Text style={{ fontFamily: 'Roboto_500Medium', color: fg }}>{leave}.</Text> {o.kind === 'hybrid' || sameTrain ? what : `Ride all the way, ${o.cycle_km} km`}
+          </Text>
           {!!rule && tr && (
             <View style={st.rule}>
               <FormSwatch form={formOf(o.status)} colour={legible(tr.colour ?? t.line, top ? t.plate : t.card)} ink={fg} />
@@ -181,10 +212,10 @@ const Card = memo(function Card({ o, axis, preference, top, sameTrain, wayForwar
   );
 });
 
-export function Results({ title, sub, plan, error, loading, preference, onPreference, onBack, onTime, onOpen, onRetry, nowM, planningNow, active }: {
+export function Results({ title, sub, plan, error, loading, preference, onPreference, onBack, onTime, onOpen, onRetry, nowM, planningNow }: {
   title: string; sub: string; plan: PlanResponse | null; error: string | null; loading: boolean; preference: Preference;
   onPreference: (p: Preference) => void; onBack: () => void; onTime: () => void; onOpen: (o: Option) => void; onRetry: () => void;
-  nowM?: number; planningNow: boolean; active: boolean;
+  nowM?: number; planningNow: boolean;
 }) {
   const t = useT();
   const insets = useSafeAreaInsets();
@@ -243,61 +274,16 @@ export function Results({ title, sub, plan, error, loading, preference, onPrefer
   const axis = holdAxis(clock?.trip === trip ? clock.axis : null, fitted, 30);
   if (list.length && (clock?.trip !== trip || clock.axis !== axis)) setClock({ trip, axis });
 
-  // Signature motion: the tapped card grows into the route, and shrinks back on return.
-  const calm = useReducedMotion();
-  const root = useRef<ComponentRef<typeof View>>(null);
-  const [size, setSize] = useState({ width: 0, height: 0 });
-  const rowRefs = useRef(new Map<string, ComponentRef<typeof View>>());
-  const onRowRef = useCallback((id: string, v: ComponentRef<typeof View> | null) => {
-    if (v) rowRefs.current.set(id, v); else rowRefs.current.delete(id);
-  }, []);
-  const growth = useSharedValue(0);
-  const fade = useSharedValue(1);
-  const [ghost, setGhost] = useState<{ id: string; from: Rect } | null>(null);
-
-  const measure = (id: string, then: (r: Rect) => void, missing: () => void) => {
-    const row = rowRefs.current.get(id);
-    if (!row || !root.current) { missing(); return; }
-    // Against this screen: Android window coordinates skip the status bar.
-    root.current.measureInWindow((rx, ry) => row.measureInWindow((x, y, width, height) => then({ x: x - rx, y: y - ry, width, height })));
-  };
-  const open = (o: Option) => {
-    trail('open_option', o.title);
-    if (calm || ghost) { onOpen(o); return; }
-    measure(o.id, (from) => {
-      fade.set(1);
-      growth.set(0);
-      setGhost({ id: o.id, from });
-      growth.set(withTiming(1, { duration: 300, easing: Easing.bezier(0.2, 0, 0, 1) }, (done) => { if (done) scheduleOnRN(onOpen, o); }));
-    }, () => onOpen(o));
-  };
-  // Cards are memoised, so they hold one stable handler that calls the latest open.
+  // Opening a route crossfades: this list stays underneath while the route fades in
+  // over it (see App). Nothing grows, so no blank frame shows on a dark ground.
+  const open = (o: Option) => { trail('open_option', o.title); onOpen(o); };
   const latestOpen = useRef(open);
   useEffect(() => { latestOpen.current = open; });
   const onPick = useCallback((o: Option) => latestOpen.current(o), []);
 
-  // Back from the route: the full-screen ghost shrinks into its card again.
-  const ghostId = ghost?.id;
-  useEffect(() => {
-    if (!active || !ghostId) return;
-    const clear = () => setGhost(null);
-    measure(ghostId, (from) => {
-      setGhost({ id: ghostId, from });
-      growth.set(withTiming(0, { duration: 260, easing: Easing.bezier(0.3, 0, 0.8, 0.15) }));
-      fade.set(withTiming(0, { duration: 300 }, (done) => { if (done) scheduleOnRN(clear); }));
-    }, () => { fade.set(withTiming(0, { duration: 160 }, (done) => { if (done) scheduleOnRN(clear); })); });
-  }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const ghostStyle = useAnimatedStyle(() => {
-    if (!ghost) return {};
-    const at = (a: number, b: number) => interpolate(growth.get(), [0, 1], [a, b]);
-    return { opacity: fade.get(), left: at(ghost.from.x, 0), top: at(ghost.from.y, 0), width: at(ghost.from.width, size.width),
-      height: at(ghost.from.height, size.height), borderRadius: at(16, 0) };
-  });
-
   const picker = <PreferenceBar value={preference} onChange={onPreference} bottom={insets.bottom} />;
   return (
-    <View ref={root} collapsable={false} onLayout={(e) => setSize(e.nativeEvent.layout)} style={{ flex: 1, paddingTop: insets.top }}>
+    <View style={{ flex: 1, paddingTop: insets.top }}>
       <AppBar title={title} sub={sub} onBack={onBack} action={<IconButton name="schedule" label="Change time" onPress={onTime} />} />
       {!list.length && (
         <View style={[st.center, { paddingBottom: 80 + insets.bottom }]}>
@@ -328,7 +314,7 @@ export function Results({ title, sub, plan, error, loading, preference, onPrefer
           <AxisLabels axis={axis} style={{ marginHorizontal: 32, marginTop: 10, marginBottom: 4 }} />
           {list.map((o, i) => (
             <Card key={o.id} o={o} axis={axis} preference={preference} top={i === 0} sameTrain={sameTrain.has(o.id)}
-              wayForward={wayForward && i === 0} now={now} nowM={nowM} onPick={onPick} onRef={onRowRef} />
+              wayForward={wayForward && i === 0} now={now} nowM={nowM} onPick={onPick} />
           ))}
           {blocked.length > 0 && (
             // Shown so the rider knows the train exists, but faded: it is not a choice.
@@ -357,7 +343,6 @@ export function Results({ title, sub, plan, error, loading, preference, onPrefer
         </ScrollView>
       )}
       {picker}
-      {ghost && <Animated.View pointerEvents="none" style={[{ position: 'absolute', backgroundColor: t.ground }, ghostStyle]} />}
     </View>
   );
 }
@@ -369,8 +354,10 @@ const st = StyleSheet.create({
   compact: { paddingTop: 10, paddingBottom: 10 },
   head: { flexDirection: 'row', alignItems: 'flex-start' },
   figs: { flexDirection: 'row', alignItems: 'flex-end', gap: 14, flexShrink: 1 },
+  modes: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 1, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 10 },
+  key: { marginLeft: 'auto', paddingLeft: 12, alignItems: 'flex-end' },
+  keyLabel: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
   fig: { flexDirection: 'row', alignItems: 'flex-end', gap: 5 },
-  leave: { marginLeft: 'auto', paddingLeft: 8 },
   rule: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
   blocked: { marginHorizontal: 32, marginTop: 18, opacity: 0.75 },
   blockedRow: { flexDirection: 'row', gap: 10, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth },
