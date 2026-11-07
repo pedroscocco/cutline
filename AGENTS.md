@@ -71,6 +71,8 @@ Phase 5 backlog, in rough priority order:
 
 Reports filed from the app are in `list_reports`. Check new ones when starting work, and
 close them with `update_report` ([how](docs/development/diagnostics.md#in-app-reports)).
+A 5-minute heartbeat posts new ones to the working thread
+([report heartbeat](docs/development/diagnostics.md#report-heartbeat)).
 
 Design work uses the Impeccable skill (`.claude/skills/impeccable/`). `init` is
 done (`PRODUCT.md`) and the owner chose **the cut line** (`design/impeccable/13-decision.md`).

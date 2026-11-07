@@ -73,6 +73,21 @@ uv run cutline ops call update_report --json '{"report_id":"<id>","status":"done
 rider pointed at. A screenshot can't show a bad animation that has already finished,
 so read the note and the actions for those.
 
+### Report heartbeat
+
+A launchd job (`com.cutline.report-heartbeat`, installed by
+`engine/scripts/install-heartbeat.sh`) runs `engine/scripts/report-heartbeat.py`
+every 5 minutes. The script uses only the standard library and only reads the report
+folders, so a check that finds nothing does no network work and costs nothing. When a report is `new` and
+hasn't been announced, it POSTs the ids once to `CUTLINE_REPORTS_WEBHOOK`, set in
+`engine/.env.local` because it holds a token. That URL belongs to a T3 Code scheduled
+task, "Cutline reports inbox", bound to the agent's working thread. Its prompt tells the
+agent to pick up the new reports, fix them, commit and close them. A report still `new`
+an hour after it was announced is sent again. Which reports have been announced is
+kept in `engine/.state/report-heartbeat.json`. The log is
+`engine/.cache/logs/com.cutline.report-heartbeat.log`. Use `--dry-run` to see what it
+would send, and `install-heartbeat.sh uninstall` to stop it.
+
 ## Performance evidence
 
 Request timers identify waiting; `js_stall` means a foreground one-second timer
