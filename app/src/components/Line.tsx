@@ -84,7 +84,9 @@ export const WindowLine = memo(function WindowLine({ bans, now, colour, ticks = 
 }) {
   const [w, onLayout] = useWidth(ticks ? 'window' : 'window-mini');
   const x = (m: number) => ((m - DAY_A) / (DAY_B - DAY_A)) * w;
-  const y = height / 2;
+  // The Now marker is taller than the line; give it room so it isn't clipped.
+  const pad = now !== undefined ? 11 : 0;
+  const y = height / 2 + pad;
   const thick = ticks ? 6 : 4;
   const rails: [number, number][] = [];
   let cur = DAY_A;
@@ -93,10 +95,10 @@ export const WindowLine = memo(function WindowLine({ bans, now, colour, ticks = 
   return (
     <View onLayout={onLayout} style={{ height }}>
       {w > 0 && (
-        <Svg width={w} height={height}>
+        <Svg width={w} height={height + pad * 2} style={{ marginTop: -pad }}>
           {rails.map(([a, b], i) => <Rect key={i} x={x(a)} y={y - thick / 2} width={Math.max(x(b) - x(a), 0)} height={thick} fill={colour} />)}
           {ticks && bans.flatMap((b, i) => [hm(b.from), hm(b.to)].map((m, j) => (
-            <Path key={`${i}${j}`} d={`M${x(m) - 2} ${height}L${x(m) + 2} 0`} stroke={colour} strokeWidth={3} />
+            <Path key={`${i}${j}`} d={`M${x(m) - 2} ${height + pad}L${x(m) + 2} ${pad}`} stroke={colour} strokeWidth={3} />
           )))}
           {now !== undefined && <Circle cx={x(now)} cy={y} r={7} fill="#FFFFFF" stroke="#101216" strokeWidth={4} />}
         </Svg>

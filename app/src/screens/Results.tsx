@@ -6,7 +6,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import type { Option, PlanResponse, Preference, TrainLeg } from '../api';
 import { FormSwatch, JourneyLine } from '../components/Line';
-import { AppBar, AxisLabels, Button, IconButton, PreferenceChips } from '../components/ui';
+import { AppBar, AxisLabels, Button, Icon, IconButton, PreferenceChips } from '../components/ui';
 import { trail } from '../report/trail';
 import { axisFor, formOf, holdAxis, type Axis, segmentsOf } from '../lines';
 import { hhmm, legible, mins, short, type, useT } from '../theme';
@@ -140,9 +140,21 @@ export function Results({ title, sub, plan, error, loading, preference, onPrefer
     return { hero: chosen, rows: all.filter((o) => o !== chosen), wayForward: wf && chosen === later };
   }, [plan, picked, preference]);
 
-  const blocked = useMemo(() => plan?.blocked.slice(0, 2) ?? [], [plan]);
+  // One row per line and reason: the same blocked train reached from two stations is
+  // one fact, not two options.
+  const blocked = useMemo(() => {
+    const seen = new Map<string, { o: Option; times: Set<string> }>();
+    for (const o of plan?.blocked ?? []) {
+      const r = reasonOf(o);
+      const key = `${r.line}|${r.why}`;
+      const entry = seen.get(key) ?? { o, times: new Set<string>() };
+      [r.time, ...o.other_departures].filter(Boolean).forEach((x) => entry.times.add(x));
+      seen.set(key, entry);
+    }
+    return [...seen.values()].slice(0, 2);
+  }, [plan]);
   const progress = plan?.progress;
-  const fitted = useMemo(() => axisFor([...(hero ? [hero] : []), ...rows, ...blocked], nowM), [hero, rows, blocked, nowM]);
+  const fitted = useMemo(() => axisFor([...(hero ? [hero] : []), ...rows], nowM), [hero, rows, nowM]);
   // Hold the clock steady for this trip. Trains arrive late, and rescaling every line
   // each time would make the whole list lurch.
   const trip = `${title}|${sub}`;
@@ -272,19 +284,27 @@ export function Results({ title, sub, plan, error, loading, preference, onPrefer
           </Animated.View>
           {!!progress && !progress.done && <Progress completed={progress.completed} total={progress.total} pending={progress.pending} />}
           {rows.map((o) => <OptionRow key={o.id} o={o} axis={axis} preference={preference} hidden={ghost?.option.id === o.id} onPick={onPick} onRef={onRowRef} />)}
-          {blocked.map((o) => {
-            const r = reasonOf(o);
-            return (
-              <View key={o.id} style={[st.opt, { borderColor: t.rule }]}>
-                <View style={st.l1}>
-                  {[...new Set([r.time, ...o.other_departures])].sort().slice(0, 3).map((x) => <Text key={x} style={[type.label, { color: t.ink, textDecorationLine: 'line-through' }]}>{x}</Text>)}
-                  <Text style={[type.bodyS, { color: t.ink, marginLeft: 'auto' }]}>Not allowed</Text>
-                </View>
-                <Text style={[type.bodyS, { color: t.ink2, marginBottom: 8 }]} numberOfLines={2}>{r.line}: {r.why}{ruleCredit(o)}</Text>
-                <JourneyLine segs={segmentsOf(o).filter((x) => x.kind === 'train')} axis={axis} height={12} />
-              </View>
-            );
-          })}
+          {blocked.length > 0 && (
+            // Shown so the rider knows the train exists, but faded: it is not a choice.
+            <View style={st.blocked} accessibilityRole="summary">
+              <Text style={[type.label, { color: t.ink2 }]}>Not possible with a bike</Text>
+              {blocked.map(({ o, times }) => {
+                const r = reasonOf(o);
+                return (
+                  <View key={o.id} style={[st.blockedRow, { borderColor: t.rule }]} accessible
+                    accessibilityLabel={`${r.line}, ${[...times].sort().join(', ')}. Not allowed: ${r.why}`}>
+                    <Icon name="block" size={18} color={t.ink2} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={[type.bodyS, { color: t.ink2 }]} numberOfLines={1}>
+                        {r.line} <Text style={{ textDecorationLine: 'line-through' }}>{[...times].sort().slice(0, 3).join('  ')}</Text>
+                      </Text>
+                      <Text style={[type.bodyS, { color: t.ink2 }]} numberOfLines={2}>{r.why}{ruleCredit(o)}</Text>
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+          )}
           {!!progress?.timed_out && <Text style={[type.bodyS, st.note, { color: t.ink2 }]}>{progress.timed_out} train searches took too long. Pull down to try again.</Text>}
           {!!progress?.done && !!plan && !plan.options.some((o) => o.kind === 'hybrid') && !plan.earliest_legal.length && <Text style={[type.bodyS, st.note, { color: t.ink2 }]}>No useful trains that take bikes for this trip.</Text>}
           {!!plan?.meta.estimated_pairs && <Text style={[type.bodyS, st.note, { color: t.ink2 }]}>Train times estimated from a typical timetable for this day.</Text>}
@@ -324,6 +344,8 @@ const st = StyleSheet.create({
   num: { fontSize: 84, lineHeight: 84 },
   lab: { fontSize: 20, lineHeight: 21, paddingBottom: 6 },
   say: { flexDirection: 'row', gap: 10 },
+  blocked: { marginHorizontal: 28, marginTop: 18, opacity: 0.75 },
+  blockedRow: { flexDirection: 'row', gap: 10, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth },
   opt: { marginHorizontal: 28, paddingTop: 10, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   l1: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingTop: 8 },
