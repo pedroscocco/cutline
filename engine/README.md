@@ -97,3 +97,11 @@ reading of ambiguous wording into `interpretation`. Add a fixture to
 Phone request failures/timings and engine warnings can be read by agents through
 `diagnostic_events` and `diagnostic_summary`. See the [diagnostics and triage guide](../docs/development/diagnostics.md)
 for setup, feedback capture, profiling and the proposed hourly PR workflow.
+
+## Rider data
+
+`.state/` holds the rider's own data and is gitignored. Unlike `.cache/`, don't clear
+it casually. Today it holds saved places (`saved_places.json`), managed through the
+`list_saved_places`, `save_place` and `remove_saved_place` ops. A saved place's name
+works wherever a place is asked for, so an agent can plan "to Work".
+

@@ -9,6 +9,7 @@ export interface Settings {
   maxCycleMin: number | null;
   bike: 'conventional' | 'ebike';
   preference: Preference;
+  // Legacy: Home and Work before saved places moved to the server. Migrated, then cleared.
   home: Place | null;
   work: Place | null;
   recents: Place[];

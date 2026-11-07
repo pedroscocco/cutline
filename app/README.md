@@ -55,8 +55,8 @@ note and send. It reaches the engine as a report with the recent actions attache
 
 ## Screens
 
-- **Home:** today's Overground bike windows on the cut line, saved Home and Work,
-  recent places, "Where to?", and Now or Later.
+- **Home:** today's Overground bike windows on the cut line, saved places (tap to go,
+  long press to edit, or edit in Settings), recent places, "Where to?", and Now or Later.
 - **Search:** Google Places when the server has a key, otherwise Photon, plus
   postcodes and stations, Greater London only.
 - **Plan ahead:** a day strip showing each day's cuts, and a scrubbable line.

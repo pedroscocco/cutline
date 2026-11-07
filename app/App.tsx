@@ -5,7 +5,7 @@ import * as Location from 'expo-location';
 import { StatusBar } from 'expo-status-bar';
 import { useIsRestoring } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, StyleSheet, useColorScheme, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -13,10 +13,12 @@ import { captureScreen } from 'react-native-view-shot';
 
 import type { Option, Place, PlanRequest } from './src/api';
 import { persistOptions, queryClient, usePlan } from './src/query';
+import { asPlace, type Draft, type PlaceIcon, type SavedPlace, usePlaceEdits, useSavedPlaces } from './src/places';
 import { type Capture, ReportSheet } from './src/report/ReportSheet';
 import { trail, trailSnapshot } from './src/report/trail';
 import { useShake } from './src/report/useShake';
 import { Home } from './src/screens/Home';
+import { PlaceEditor } from './src/screens/PlaceEditor';
 import { PlanSheet } from './src/screens/PlanSheet';
 import { Results } from './src/screens/Results';
 import { Route } from './src/screens/Route';
@@ -26,7 +28,7 @@ import { useSettings } from './src/settings';
 import { dark, dayLabel, light, localIso, short, ThemeContext, useT } from './src/theme';
 
 type Screen = 'home' | 'search' | 'results' | 'route' | 'settings';
-type Picking = 'to' | 'from' | 'home' | 'work';
+type Picking = 'to' | 'from' | 'place';
 
 export default function App() {
   const scheme = useColorScheme();
@@ -73,6 +75,10 @@ function Main() {
   const [when, setWhen] = useState<Date | null>(null);
   const [route, setRoute] = useState<Option | null>(null);
   const [picking, setPicking] = useState<Picking>('to');
+  const saved = useSavedPlaces(settings.serverUrl);
+  const places = useMemo(() => saved.data ?? [], [saved.data]);
+  const edits = usePlaceEdits(settings.serverUrl);
+  const [draft, setDraft] = useState<Draft | null>(null);
   const [sheet, setSheet] = useState(false);
   const [report, setReport] = useState<Capture | null>(null);
 
@@ -82,8 +88,12 @@ function Main() {
       const { status } = await Location.requestForegroundPermissionsAsync();
       trail('location_permission', status);
       if (status !== 'granted') return;
-      const pos = (await Location.getLastKnownPositionAsync({ maxAge: 600000 }))
-        ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+      // A fresh fix can hang without ever failing, which would leave a spinner forever.
+      const fresh = () => Promise.race([
+        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 15000)),
+      ]);
+      const pos = (await Location.getLastKnownPositionAsync({ maxAge: 600000 })) ?? (await fresh());
       if (!pos) { trail('location_failed', 'no position'); return; }
       const p = { label: 'Current location', lat: pos.coords.latitude, lon: pos.coords.longitude };
       setHere(p);
@@ -98,12 +108,13 @@ function Main() {
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (draft && screen !== 'search') { setDraft(null); return true; }
       if (sheet) { setSheet(false); return true; }
       if (stack.length > 1) { pop(); return true; }
       return false;
     });
     return () => sub.remove();
-  }, [sheet, stack, pop]);
+  }, [sheet, stack, pop, draft, screen]);
 
   const req = useMemo<PlanRequest | null>(() => (to && from && loaded ? {
     from, to, depart_at: when ? localIso(when) : null, preference: settings.preference,
@@ -133,18 +144,39 @@ function Main() {
   const pick = (p: Place) => {
     if (picking === 'to') go(p);
     else if (picking === 'from') { setFrom(p); pop(); }
-    else { update({ [picking]: p }); pop(); }
+    else { setDraft((d) => d && { ...d, place: p, name: d.name || short(p.label) }); pop(); }
   };
   const openSearch = (k: Picking) => { setPicking(k); push('search'); };
 
   const quick = useMemo(() => {
-    const out: { place: Place; icon: 'my-location' | 'home' | 'work' | 'history' }[] = [];
+    const out: { place: Place; icon: SavedPlace['icon'] | 'my-location' | 'history' }[] = [];
     if (here && picking !== 'to') out.push({ place: here, icon: 'my-location' });
-    if (settings.home) out.push({ place: settings.home, icon: 'home' });
-    if (settings.work) out.push({ place: settings.work, icon: 'work' });
+    if (picking !== 'place') places.forEach((p) => out.push({ place: asPlace(p), icon: p.icon }));
     settings.recents.forEach((r) => out.push({ place: r, icon: 'history' }));
     return out;
-  }, [here, picking, settings.home, settings.work, settings.recents]);
+  }, [here, picking, places, settings.recents]);
+
+  // Home and Work used to live on the phone. Move them to the server once.
+  const legacy: Draft[] = [];
+  if (settings.home) legacy.push({ name: 'Home', icon: 'home', place: settings.home });
+  if (settings.work) legacy.push({ name: 'Work', icon: 'work', place: settings.work });
+  const moving = legacy.length > 0 && saved.isSuccess;
+  const migrated = useRef(false);
+  useEffect(() => {
+    if (!moving || migrated.current) return;
+    migrated.current = true; // once per launch; on failure the old ones stay and it retries next launch
+    const taken = new Set(places.map((p) => p.name.toLowerCase()));
+    (async () => {
+      for (const d of legacy) if (!taken.has(d.name.toLowerCase())) await edits.save.mutateAsync(d);
+      update({ home: null, work: null });
+      trail('places_moved', `${legacy.length}`);
+    })().catch((e) => { trail('places_move_failed', e?.message); migrated.current = false; });
+  }, [moving]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const addPlace = () => { setDraft({ name: '', icon: 'star', place: null }); openSearch('place'); };
+  const editPlace = (p: SavedPlace) => setDraft({ id: p.id, name: p.name, icon: p.icon, place: { label: p.label, sub: p.sub ?? undefined, lat: p.lat, lon: p.lon } });
+  const savePlace = () => draft && edits.save.mutate(draft, { onSuccess: () => { trail('place_saved', draft.icon); setDraft(null); } });
+  const removePlace = () => draft?.id && edits.remove.mutate(draft.id, { onSuccess: () => { trail('place_removed'); setDraft(null); } });
 
   // The moment the rider is asking about: drawn as the start of the wait rail.
   const nowForAxis = useMemo(() => {
@@ -177,9 +209,9 @@ function Main() {
     }}>
       <View style={StyleSheet.absoluteFill} importantForAccessibility={report ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={!!report}>
       <Layer on={screen === 'home'}>
-        <Home settings={settings} here={from} locating={locating} onSettings={() => push('settings')}
+        <Home settings={settings} saved={places} here={from} locating={locating} onSettings={() => push('settings')}
           onWhereTo={() => openSearch('to')} onPickFrom={() => openSearch('from')} onLater={() => setSheet(true)}
-          onPlace={go} onSave={openSearch} onClear={(k) => update({ [k]: null })} />
+          onPlace={go} onAddPlace={addPlace} onEditPlace={editPlace} />
       </Layer>
       {stack.includes('results') && (
         <Layer on={screen === 'results'}>
@@ -194,16 +226,22 @@ function Main() {
       )}
       {stack.includes('search') && (
         <Layer on={screen === 'search'}>
-          <Search title={picking === 'to' ? 'Where to?' : picking === 'from' ? 'Start from' : `Set ${picking}`} serverUrl={settings.serverUrl}
+          <Search title={picking === 'to' ? 'Where to?' : picking === 'from' ? 'Start from' : 'Find the place'} serverUrl={settings.serverUrl}
             quick={quick} onPick={pick} onBack={pop} />
         </Layer>
       )}
       {stack.includes('settings') && (
-        <Layer on={screen === 'settings'}><SettingsScreen settings={settings} update={update} onBack={pop} /></Layer>
+        <Layer on={screen === 'settings'}><SettingsScreen settings={settings} update={update} saved={places} onAddPlace={addPlace} onEditPlace={editPlace} onBack={pop} /></Layer>
       )}
       {sheet && (
         <PlanSheet value={when} serverUrl={settings.serverUrl} onClose={() => setSheet(false)}
           onPick={(d) => { setWhen(d); setSheet(false); if (screen === 'home') openSearch('to'); }} />
+      )}
+      {draft && screen !== 'search' && (
+        <PlaceEditor draft={draft} busy={edits.save.isPending || edits.remove.isPending}
+          error={(edits.save.error ?? edits.remove.error)?.message ?? null} onChange={setDraft}
+          onPickLocation={() => openSearch('place')} onSave={savePlace} onDelete={draft.id ? removePlace : undefined}
+          onClose={() => { edits.save.reset(); edits.remove.reset(); setDraft(null); }} />
       )}
       </View>
       {report && <ReportSheet capture={report} serverUrl={settings.serverUrl} onClose={closeReport} />}

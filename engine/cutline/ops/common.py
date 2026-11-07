@@ -12,6 +12,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field
 
+from .. import saved
 from ..adapters import places, tfl
 from ..calendar import LONDON
 
@@ -49,6 +50,8 @@ COVERAGE = "Cutline covers Greater London for now"
 
 
 def resolve_location(s: str) -> dict:
+    if (mine := saved.by_name(s)) is not None:
+        return {"label": mine["label"], "lat": mine["lat"], "lon": mine["lon"], "resolved_by": "saved place", "name": mine["name"]}
     if m := _LATLON.match(s):
         lat, lon = float(m.group(1)), float(m.group(2))
         if not places.in_london(lat, lon):

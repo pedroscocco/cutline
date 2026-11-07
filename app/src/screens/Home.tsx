@@ -8,6 +8,7 @@ import { DAY_A, DAY_B, Mark, WindowLine } from '../components/Line';
 import { Icon, IconButton } from '../components/ui';
 import { bikesAt } from '../lines';
 import { useBikeWindows, useLineStatus } from '../query';
+import { asPlace, type SavedPlace } from '../places';
 import type { Settings } from '../settings';
 import { short, type, useT } from '../theme';
 
@@ -39,9 +40,9 @@ function checked(iso: string | null) {
   return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
-export function Home({ settings, here, locating, onWhereTo, onPickFrom, onLater, onSettings, onPlace, onSave, onClear }: {
-  settings: Settings; here: Place | null; locating: boolean; onWhereTo: () => void; onPickFrom: () => void; onLater: () => void; onSettings: () => void;
-  onPlace: (p: Place) => void; onSave: (slot: 'home' | 'work') => void; onClear: (slot: 'home' | 'work') => void;
+export function Home({ settings, saved, here, locating, onWhereTo, onPickFrom, onLater, onSettings, onPlace, onAddPlace, onEditPlace }: {
+  settings: Settings; saved: SavedPlace[]; here: Place | null; locating: boolean; onWhereTo: () => void; onPickFrom: () => void; onLater: () => void; onSettings: () => void;
+  onPlace: (p: Place) => void; onAddPlace: () => void; onEditPlace: (p: SavedPlace) => void;
 }) {
   const t = useT();
   const insets = useSafeAreaInsets();
@@ -57,17 +58,14 @@ export function Home({ settings, here, locating, onWhereTo, onPickFrom, onLater,
   const nowM = d.getHours() * 60 + d.getMinutes();
   const pct = ((Math.max(nowM, DAY_A) - DAY_A) / (DAY_B - DAY_A)) * 100;
   const peak = (a: number, b: number) => ((a + b) / 2 - DAY_A) / (DAY_B - DAY_A) * 100;
-  const slot = (key: 'home' | 'work', label: string, icon: 'home' | 'work') => {
-    const p = settings[key];
-    return (
-      <Pressable key={key} onPress={() => (p ? onPlace(p) : onSave(key))} onLongPress={() => p && onClear(key)} accessibilityRole="button"
-        accessibilityLabel={p ? `${label}, ${p.label}` : `Set ${label}`}
-        style={[st.save, { backgroundColor: t.surface, borderColor: t.ink }]}>
-        <Icon name={p ? icon : 'add'} size={22} />
-        <Text style={[type.labelL, { color: t.ink, flexShrink: 0 }]} numberOfLines={1}>{p ? label : `Add ${label.toLowerCase()}`}</Text>
-      </Pressable>
-    );
-  };
+  const chip = (p: SavedPlace) => (
+    <Pressable key={p.id} onPress={() => onPlace(asPlace(p))} onLongPress={() => onEditPlace(p)} accessibilityRole="button"
+      accessibilityLabel={`${p.name}, ${p.label}`} accessibilityHint="Long press to edit"
+      style={[st.save, { backgroundColor: t.surface, borderColor: t.ink }]}>
+      <Icon name={p.icon} size={22} />
+      <Text style={[type.labelL, { color: t.ink, flexShrink: 0 }]} numberOfLines={1}>{p.name}</Text>
+    </Pressable>
+  );
 
   return (
     <View style={{ flex: 1 }}>
@@ -106,7 +104,13 @@ export function Home({ settings, here, locating, onWhereTo, onPickFrom, onLater,
       </View>
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 14 }} keyboardShouldPersistTaps="handled">
-        <View style={st.saves}>{slot('home', 'Home', 'home')}{slot('work', 'Work', 'work')}</View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.saves} keyboardShouldPersistTaps="handled">
+          {saved.map(chip)}
+          <Pressable onPress={onAddPlace} accessibilityRole="button" style={[st.save, { borderColor: t.ink2 }]}>
+            <Icon name="add" size={22} />
+            <Text style={[type.labelL, { color: t.ink, flexShrink: 0 }]}>{saved.length ? 'Add' : 'Add a place'}</Text>
+          </Pressable>
+        </ScrollView>
         {settings.recents.slice(0, 3).map((p) => (
           <Pressable key={`${p.label}${p.lat}`} onPress={() => onPlace(p)} accessibilityRole="button" style={[st.rec, { borderColor: t.rule }]}>
             <Icon name="history" />

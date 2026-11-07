@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api } from '../api';
-import { AppBar, Chip } from '../components/ui';
+import { AppBar, Chip, Icon } from '../components/ui';
+import type { SavedPlace } from '../places';
 import { DEFAULT_SERVER, type Settings } from '../settings';
 import { type, useT } from '../theme';
 
@@ -15,7 +16,10 @@ function H({ children }: { children: string }) {
   return <Text style={[type.title, st.h, { color: t.ink }]}>{children}</Text>;
 }
 
-export function SettingsScreen({ settings, update, onBack }: { settings: Settings; update: (p: Partial<Settings>) => void; onBack: () => void }) {
+export function SettingsScreen({ settings, update, saved, onAddPlace, onEditPlace, onBack }: {
+  settings: Settings; update: (p: Partial<Settings>) => void; saved: SavedPlace[];
+  onAddPlace: () => void; onEditPlace: (p: SavedPlace) => void; onBack: () => void;
+}) {
   const t = useT();
   const insets = useSafeAreaInsets();
   const [url, setUrl] = useState(settings.serverUrl);
@@ -32,6 +36,19 @@ export function SettingsScreen({ settings, update, onBack }: { settings: Setting
     <View style={{ flex: 1, paddingTop: insets.top }}>
       <AppBar title="Settings" onBack={onBack} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40 + insets.bottom }} keyboardShouldPersistTaps="handled">
+        <H>Saved places</H>
+        {saved.map((p) => (
+          <Pressable key={p.id} onPress={() => onEditPlace(p)} accessibilityRole="button" accessibilityLabel={`${p.name}, ${p.label}, edit`}
+            style={[st.place, { borderColor: t.rule }]}>
+            <Icon name={p.icon} />
+            <View style={{ flex: 1 }}>
+              <Text style={[type.labelL, { color: t.ink }]} numberOfLines={1}>{p.name}</Text>
+              <Text style={[type.bodyS, { color: t.ink2 }]} numberOfLines={1}>{p.label}</Text>
+            </View>
+            <Icon name="edit" size={20} color={t.ink2} />
+          </Pressable>
+        ))}
+        <View style={[st.row, { marginTop: 10 }]}><Chip label="Add a place" icon="add" onPress={onAddPlace} /></View>
         <H>Most cycling in total</H>
         <View style={st.row}>{CAPS.map((c) => <Chip key={String(c)} label={c === null ? 'No limit' : `${c} min`} on={settings.maxCycleMin === c} onPress={() => update({ maxCycleMin: c })} />)}</View>
         <H>Cycling pace</H>
@@ -58,6 +75,7 @@ export function SettingsScreen({ settings, update, onBack }: { settings: Setting
 }
 
 const st = StyleSheet.create({
+  place: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, borderBottomWidth: StyleSheet.hairlineWidth },
   h: { fontSize: 22, lineHeight: 26, marginTop: 22, marginBottom: 10 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   input: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, minHeight: 48, marginBottom: 10 },

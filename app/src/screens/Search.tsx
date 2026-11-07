@@ -4,14 +4,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api, type Place } from '../api';
 import { usePlaces } from '../query';
-import { Icon, IconButton } from '../components/ui';
+import { Icon, IconButton, type IconName } from '../components/ui';
 import { short, type, useT } from '../theme';
 
 const newSession = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
 const iconFor = (t?: string) => (t === 'Station' ? 'train' : t === 'Postcode' ? 'markunread-mailbox' : 'place');
 
 export function Search({ title, serverUrl, quick, onPick, onBack }: {
-  title: string; serverUrl: string; quick: { place: Place; icon: 'my-location' | 'home' | 'work' | 'history' }[];
+  title: string; serverUrl: string; quick: { place: Place; icon: IconName }[];
   onPick: (p: Place) => void; onBack: () => void;
 }) {
   const t = useT();

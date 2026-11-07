@@ -64,10 +64,10 @@ Phase 5 backlog, in rough priority order:
    arrive (replaces estimates and resolves Thameslink anchor times).
 3. Speed up far-future plans: detect the planner horizon once per search
    instead of per station pair.
-4. Saved places beyond Home, and a share action.
+4. A share action for a route.
 5. OAuth for hosted MCP connectors (claude.ai, ChatGPT): the MCP SDK
    authorization-server provider, with the pairing code as consent.
-6. App features to mirror as ops when added (saved places, history).
+6. App features to mirror as ops when added (history).
 
 Reports filed from the app are in `list_reports`. Check new ones when starting work, and
 close them with `update_report` ([how](docs/development/diagnostics.md#in-app-reports)).
