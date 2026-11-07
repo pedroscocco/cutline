@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "Cutline",
+    "slug": "cutline",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.pedroscocco.cutline"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#101216",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.pedroscocco.cutline"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "@react-native-community/datetimepicker",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Cutline uses your location as the start of your journey."
+        }
+      ],
+      "expo-font"
+    ],
+    "scheme": "cutline"
+  }
+}

@@ -1,0 +1,2 @@
+Archivo is licensed under the SIL Open Font License 1.1 (Omnibus-Type).
+The bundled files are static instances at condensed widths from Google Fonts.
