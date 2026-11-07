@@ -1,0 +1,1106 @@
+{
+ "version": "2026-11-03",
+ "notes": "Closed-world rule pack. A service with no matching permit rule is UNKNOWN and is never recommended. Times are Europe/London local. Windows are half-open [from, to). 'restricted_days' = Monday-Friday excluding England & Wales public holidays (gov.uk bank-holidays.json).",
+ "sources": {
+  "tfl-cycles-on-pt": {
+   "publisher": "Transport for London",
+   "title": "Cycles on public transport",
+   "url": "https://tfl.gov.uk/modes/cycling/cycles-on-public-transport",
+   "checked": "2026-11-02"
+  },
+  "thameslink-bikes": {
+   "publisher": "Thameslink (GTR)",
+   "title": "Bringing a bike",
+   "url": "https://www.thameslinkrailway.com/travel-information/onboard-travel/bringing-a-bike",
+   "checked": "2026-11-02"
+  },
+  "great-northern-bikes": {
+   "publisher": "Great Northern (GTR)",
+   "title": "Bringing a bike",
+   "url": "https://www.greatnorthernrail.com/travel-information/on-board/bringing-a-bike",
+   "checked": "2026-11-02"
+  },
+  "cutline-interpretation": {
+   "publisher": "Cutline",
+   "title": "Explicit interpretation of ambiguous published wording (see interpretation field)",
+   "url": null,
+   "checked": "2026-11-02"
+  }
+ },
+ "sets": {
+  "liverpool_street": [
+   "910GLIVST",
+   "910GLIVSTLL"
+  ],
+  "paddington": [
+   "910GPADTON",
+   "910GPADTLL"
+  ],
+  "weaver_branches": [
+   "910GBHILLPK",
+   "910GBRUCGRV",
+   "910GBTHNLGR",
+   "910GCAMHTH",
+   "910GCHESHNT",
+   "910GCHINGFD",
+   "910GCLAPTON",
+   "910GEDMNGRN",
+   "910GENFLDTN",
+   "910GHAKNYNM",
+   "910GHGHMSPK",
+   "910GLONFLDS",
+   "910GRCTRYRD",
+   "910GSBURY",
+   "910GSEVNSIS",
+   "910GSIVRST",
+   "910GSTJMSST",
+   "910GSTKNWNG",
+   "910GSTMFDHL",
+   "910GTHBLDSG",
+   "910GTURKYST",
+   "910GWDST",
+   "910GWHHRTLA",
+   "910GWLTWCEN"
+  ],
+  "elizabeth_shenfield_branch": [
+   "910GSTFD",
+   "910GMRYLAND",
+   "910GFRSTGT",
+   "910GMANRPK",
+   "910GILFORD",
+   "910GSVNKNGS",
+   "910GGODMAYS",
+   "910GCHDWLHT",
+   "910GROMFORD",
+   "910GGIDEAPK",
+   "910GHRLDWOD",
+   "910GBRTWOOD",
+   "910GSHENFLD"
+  ],
+  "elizabeth_western_branches": [
+   "910GACTONML",
+   "910GEALINGB",
+   "910GWEALING",
+   "910GHANWELL",
+   "910GSTHALL",
+   "910GHAYESAH",
+   "910GHTRWAPT",
+   "910GHTRWTM4",
+   "910GHTRWTM5",
+   "910GWDRYTON",
+   "910GIVER",
+   "910GLANGLEY",
+   "910GSLOUGH",
+   "910GBNHAM",
+   "910GTAPLOW",
+   "910GMDNHEAD",
+   "910GTWYFORD",
+   "910GRDNGSTN"
+  ],
+  "elizabeth_core_abbey_wood": [
+   "910GPADTLL",
+   "910GPADTON",
+   "910GBONDST",
+   "910GTOTCTRD",
+   "910GFRNDXR",
+   "910GLIVSTLL",
+   "910GLIVST",
+   "910GWCHAPXR",
+   "910GCANWHRF",
+   "910GCUSTMHS",
+   "910GWOLWXR",
+   "910GABWDXR"
+  ],
+  "dlr_bank": [
+   "940GZZDLBNK"
+  ],
+  "jubilee_stratford_canning_town": [
+   "940GZZLUSTD",
+   "940GZZLUWHM",
+   "940GZZLUCGT"
+  ],
+  "jubilee_finchley_road_stanmore": [
+   "940GZZLUFYR",
+   "940GZZLUWHP",
+   "940GZZLUKBN",
+   "940GZZLUWIG",
+   "940GZZLUDOH",
+   "940GZZLUNDN",
+   "940GZZLUWYP",
+   "940GZZLUKBY",
+   "940GZZLUQBY",
+   "940GZZLUCPK",
+   "940GZZLUSTM"
+  ],
+  "thameslink_central_london": [
+   "910GSTPX",
+   "910GSTPXBOX",
+   "910GFRNDNLT",
+   "910GCTMSLNK",
+   "910GBLFR",
+   "910GLNDNBDC"
+  ],
+  "thameslink_bedford_luton_airport_parkway": [
+   "910GBEDFDM",
+   "910GFLITWCK",
+   "910GHRLG",
+   "910GLEAGRVE",
+   "910GLUTON",
+   "910GLUTOAPY"
+  ],
+  "great_northern_drayton_park_moorgate": [
+   "910GDRYP",
+   "910GHGHI",
+   "910GESSEXRD",
+   "910GOLDST",
+   "910GMRGT"
+  ],
+  "great_northern_london_termini": [
+   "910GKNGX",
+   "910GMRGT"
+  ],
+  "bakerloo_queens_park_harrow": [
+   "940GZZLUQPS",
+   "940GZZLUKSL",
+   "940GZZLUWJN",
+   "940GZZLUHSN",
+   "940GZZLUSGP",
+   "940GZZLUWYC",
+   "940GZZLUNWY",
+   "940GZZLUSKT",
+   "940GZZLUKEN",
+   "940GZZLUHAW"
+  ],
+  "central_east_leyton_epping_hainault": [
+   "940GZZLULYN",
+   "940GZZLULYS",
+   "940GZZLUSNB",
+   "940GZZLUSWF",
+   "940GZZLUWOF",
+   "940GZZLUBKH",
+   "940GZZLULGN",
+   "940GZZLUDBN",
+   "940GZZLUTHB",
+   "940GZZLUEPG",
+   "940GZZLURVY",
+   "940GZZLUCWL",
+   "940GZZLUGGH",
+   "940GZZLUHLT",
+   "940GZZLUFLP",
+   "940GZZLUBKE",
+   "940GZZLUNBP"
+  ],
+  "central_west_white_city": [
+   "940GZZLUWCY",
+   "940GZZLUEAN",
+   "940GZZLUNAN",
+   "940GZZLUWTA",
+   "940GZZLUEBY",
+   "940GZZLUHGR",
+   "940GZZLUPVL",
+   "940GZZLUGFD",
+   "940GZZLUNHT",
+   "940GZZLUSRP",
+   "940GZZLURSG",
+   "940GZZLUWRP"
+  ],
+  "northern_golders_green_hendon": [
+   "940GZZLUGGN",
+   "940GZZLUBTX",
+   "940GZZLUHCL"
+  ],
+  "northern_colindale_edgware": [
+   "940GZZLUCND",
+   "940GZZLUBTK",
+   "940GZZLUEGW"
+  ],
+  "northern_east_finchley_barnet": [
+   "940GZZLUEFY",
+   "940GZZLUFYC",
+   "940GZZLUMHL",
+   "940GZZLUWFN",
+   "940GZZLUWOP",
+   "940GZZLUTAW",
+   "940GZZLUHBT"
+  ],
+  "piccadilly_oakwood_cockfosters": [
+   "940GZZLUOAK",
+   "940GZZLUCKS"
+  ],
+  "piccadilly_west_barons_court": [
+   "940GZZLUBSC",
+   "940GZZLUHSD",
+   "940GZZLUACT",
+   "940GZZLUSEA",
+   "940GZZLUNFD",
+   "940GZZLUBOS",
+   "940GZZLUOSY",
+   "940GZZLUHWE",
+   "940GZZLUHWC",
+   "940GZZLUHWT",
+   "940GZZLUECM",
+   "940GZZLUNEN",
+   "940GZZLUPKR",
+   "940GZZLUALP",
+   "940GZZLUSUT",
+   "940GZZLUSUH",
+   "940GZZLUSHH",
+   "940GZZLURYL",
+   "940GZZLUEAE",
+   "940GZZLURSM",
+   "940GZZLURSP",
+   "940GZZLUICK",
+   "940GZZLUHGD",
+   "940GZZLUUXB"
+  ]
+ },
+ "rules": [
+  {
+   "id": "tfl-ebike-ban",
+   "kind": "ban",
+   "modes": [
+    "overground",
+    "elizabeth-line",
+    "dlr",
+    "tube"
+   ],
+   "bike_classes": [
+    "ebike"
+   ],
+   "text": "Non-folding e-bikes (including conversions) are not allowed on the Tube, Overground, Elizabeth line or DLR.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-overground-permit",
+   "kind": "permit",
+   "modes": [
+    "overground"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "text": "Non-folded cycles are allowed on London Overground outside the weekday peak windows.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-overground-am-peak",
+   "kind": "restrict",
+   "modes": [
+    "overground"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "window": {
+    "from": "07:30",
+    "to": "09:30"
+   },
+   "anchor": {
+    "type": "on_train"
+   },
+   "text": "Not allowed Monday-Friday 07:30-09:30 (except public holidays).",
+   "source": "tfl-cycles-on-pt",
+   "interpretation": "Applied to the whole time the rider is on the train: any overlap with the window restricts."
+  },
+  {
+   "id": "tfl-overground-pm-peak",
+   "kind": "restrict",
+   "modes": [
+    "overground"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "window": {
+    "from": "16:00",
+    "to": "19:00"
+   },
+   "anchor": {
+    "type": "on_train"
+   },
+   "text": "Not allowed Monday-Friday 16:00-19:00 (except public holidays).",
+   "source": "tfl-cycles-on-pt",
+   "interpretation": "Applied to the whole time the rider is on the train: any overlap with the window restricts."
+  },
+  {
+   "id": "tfl-overground-weaver-am-counterpeak",
+   "kind": "exception",
+   "modes": [
+    "overground"
+   ],
+   "lines": [
+    "weaver"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "overrides": [
+    "tfl-overground-am-peak"
+   ],
+   "window": {
+    "from": "07:30",
+    "to": "09:30"
+   },
+   "anchor": {
+    "type": "station_event",
+    "stations": "liverpool_street",
+    "event": "depart",
+    "branch": "weaver_branches"
+   },
+   "text": "Allowed on trains leaving Liverpool Street towards Chingford, Enfield Town or Cheshunt between 07:30 and 09:30.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-overground-weaver-pm-counterpeak",
+   "kind": "exception",
+   "modes": [
+    "overground"
+   ],
+   "lines": [
+    "weaver"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "overrides": [
+    "tfl-overground-pm-peak"
+   ],
+   "window": {
+    "from": "16:00",
+    "to": "19:00"
+   },
+   "anchor": {
+    "type": "station_event",
+    "stations": "liverpool_street",
+    "event": "arrive",
+    "branch": "weaver_branches"
+   },
+   "text": "Allowed on trains arriving at Liverpool Street from Chingford, Enfield Town or Cheshunt between 16:00 and 19:00.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-elizabeth-permit",
+   "kind": "permit",
+   "modes": [
+    "elizabeth-line"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "text": "Non-folded cycles are allowed on the Elizabeth line subject to section/direction windows.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-elizabeth-shenfield-am-arrival",
+   "kind": "restrict",
+   "modes": [
+    "elizabeth-line"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "window": {
+    "from": "07:30",
+    "to": "09:30"
+   },
+   "anchor": {
+    "type": "station_event",
+    "stations": "liverpool_street",
+    "event": "arrive",
+    "branch": "elizabeth_shenfield_branch"
+   },
+   "text": "Allowed on trains arriving at Liverpool Street (from Shenfield) before 07:30 and after 09:30.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-elizabeth-shenfield-pm-departure",
+   "kind": "restrict",
+   "modes": [
+    "elizabeth-line"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "window": {
+    "from": "16:00",
+    "to": "19:00"
+   },
+   "anchor": {
+    "type": "station_event",
+    "stations": "liverpool_street",
+    "event": "depart",
+    "branch": "elizabeth_shenfield_branch"
+   },
+   "text": "Allowed on trains leaving Liverpool Street (towards Shenfield) before 16:00 and after 19:00.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-elizabeth-west-am-arrival",
+   "kind": "restrict",
+   "modes": [
+    "elizabeth-line"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "window": {
+    "from": "07:30",
+    "to": "09:30"
+   },
+   "anchor": {
+    "type": "station_event",
+    "stations": "paddington",
+    "event": "arrive",
+    "branch": "elizabeth_western_branches"
+   },
+   "text": "Allowed on trains arriving at Paddington (from the west) before 07:30 and after 09:30.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-elizabeth-west-pm-departure",
+   "kind": "restrict",
+   "modes": [
+    "elizabeth-line"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "window": {
+    "from": "16:00",
+    "to": "19:00"
+   },
+   "anchor": {
+    "type": "station_event",
+    "stations": "paddington",
+    "event": "depart",
+    "branch": "elizabeth_western_branches"
+   },
+   "text": "Allowed on trains leaving Paddington (towards the west) before 16:00 and after 19:00.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-elizabeth-core-am",
+   "kind": "restrict",
+   "modes": [
+    "elizabeth-line"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "window": {
+    "from": "07:30",
+    "to": "09:30"
+   },
+   "anchor": {
+    "type": "on_train",
+    "section": "elizabeth_core_abbey_wood"
+   },
+   "text": "Between Paddington and Abbey Wood: allowed before 07:30, 09:30-16:00 and after 19:00.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-elizabeth-core-pm",
+   "kind": "restrict",
+   "modes": [
+    "elizabeth-line"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "window": {
+    "from": "16:00",
+    "to": "19:00"
+   },
+   "anchor": {
+    "type": "on_train",
+    "section": "elizabeth_core_abbey_wood"
+   },
+   "text": "Between Paddington and Abbey Wood: allowed before 07:30, 09:30-16:00 and after 19:00.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-dlr-permit",
+   "kind": "permit",
+   "modes": [
+    "dlr"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "text": "Non-folded cycles are allowed on the DLR outside weekday peaks.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-dlr-bank-ban",
+   "kind": "ban",
+   "modes": [
+    "dlr"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "section": {
+    "set": "dlr_bank",
+    "match": "touches"
+   },
+   "text": "Only folded cycles can be taken on DLR services to/from Bank.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-dlr-am-peak",
+   "kind": "restrict",
+   "modes": [
+    "dlr"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "window": {
+    "from": "07:30",
+    "to": "09:30"
+   },
+   "anchor": {
+    "type": "on_train"
+   },
+   "text": "Not allowed Monday-Friday 07:30-09:30.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-dlr-pm-peak",
+   "kind": "restrict",
+   "modes": [
+    "dlr"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "window": {
+    "from": "16:00",
+    "to": "19:00"
+   },
+   "anchor": {
+    "type": "on_train"
+   },
+   "text": "Not allowed Monday-Friday 16:00-19:00.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-tube-anywhere-lines-permit",
+   "kind": "permit",
+   "modes": [
+    "tube"
+   ],
+   "lines": [
+    "circle",
+    "district",
+    "hammersmith-city",
+    "metropolitan"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "text": "Circle, District, Hammersmith & City and Metropolitan: anywhere, outside weekday peaks.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-tube-jubilee-east-permit",
+   "kind": "permit",
+   "modes": [
+    "tube"
+   ],
+   "lines": [
+    "jubilee"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "section": {
+    "set": "jubilee_stratford_canning_town",
+    "match": "all_stops_within"
+   },
+   "text": "Jubilee: between Stratford and Canning Town.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-tube-jubilee-north-permit",
+   "kind": "permit",
+   "modes": [
+    "tube"
+   ],
+   "lines": [
+    "jubilee"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "section": {
+    "set": "jubilee_finchley_road_stanmore",
+    "match": "all_stops_within"
+   },
+   "text": "Jubilee: between Finchley Road and Stanmore.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-tube-bakerloo-queens-park-harrow-permit",
+   "kind": "permit",
+   "modes": [
+    "tube"
+   ],
+   "lines": [
+    "bakerloo"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "section": {
+    "set": "bakerloo_queens_park_harrow",
+    "match": "all_stops_within"
+   },
+   "text": "Bakerloo: between Queen's Park and Harrow & Wealdstone.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-tube-central-east-leyton-epping-hainault-permit",
+   "kind": "permit",
+   "modes": [
+    "tube"
+   ],
+   "lines": [
+    "central"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "section": {
+    "set": "central_east_leyton_epping_hainault",
+    "match": "all_stops_within"
+   },
+   "text": "Central: between Leyton, Epping and Newbury Park (via Hainault only).",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-tube-central-west-white-city-permit",
+   "kind": "permit",
+   "modes": [
+    "tube"
+   ],
+   "lines": [
+    "central"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "section": {
+    "set": "central_west_white_city",
+    "match": "all_stops_within"
+   },
+   "text": "Central: between White City, Ealing Broadway and West Ruislip.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-tube-northern-golders-green-hendon-permit",
+   "kind": "permit",
+   "modes": [
+    "tube"
+   ],
+   "lines": [
+    "northern"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "section": {
+    "set": "northern_golders_green_hendon",
+    "match": "all_stops_within"
+   },
+   "text": "Northern: between Golders Green and Hendon Central.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-tube-northern-colindale-edgware-permit",
+   "kind": "permit",
+   "modes": [
+    "tube"
+   ],
+   "lines": [
+    "northern"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "section": {
+    "set": "northern_colindale_edgware",
+    "match": "all_stops_within"
+   },
+   "text": "Northern: between Colindale and Edgware.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-tube-northern-east-finchley-barnet-permit",
+   "kind": "permit",
+   "modes": [
+    "tube"
+   ],
+   "lines": [
+    "northern"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "section": {
+    "set": "northern_east_finchley_barnet",
+    "match": "all_stops_within"
+   },
+   "text": "Northern: between East Finchley, Mill Hill East and High Barnet.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-tube-piccadilly-oakwood-cockfosters-permit",
+   "kind": "permit",
+   "modes": [
+    "tube"
+   ],
+   "lines": [
+    "piccadilly"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "section": {
+    "set": "piccadilly_oakwood_cockfosters",
+    "match": "all_stops_within"
+   },
+   "text": "Piccadilly: between Oakwood and Cockfosters.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-tube-piccadilly-west-barons-court-permit",
+   "kind": "permit",
+   "modes": [
+    "tube"
+   ],
+   "lines": [
+    "piccadilly"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "section": {
+    "set": "piccadilly_west_barons_court",
+    "match": "all_stops_within"
+   },
+   "text": "Piccadilly: between Barons Court, Hounslow West and Uxbridge.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-tube-outside-listed-sections",
+   "kind": "closed_list",
+   "modes": [
+    "tube"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "text": "Non-folded cycles are allowed on the Tube only on the listed lines and sections; this journey leaves them.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-tube-unlisted-lines-ban",
+   "kind": "ban",
+   "modes": [
+    "tube"
+   ],
+   "lines": [
+    "victoria",
+    "waterloo-city"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "text": "Cycles are allowed only on the listed Tube lines/sections; this line is not listed.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-tube-am-peak",
+   "kind": "restrict",
+   "modes": [
+    "tube"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "window": {
+    "from": "07:30",
+    "to": "09:30"
+   },
+   "anchor": {
+    "type": "on_train"
+   },
+   "text": "Allowed Monday to Friday before 07:30, between 09:30 and 16:00, and after 19:00.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "tfl-tube-pm-peak",
+   "kind": "restrict",
+   "modes": [
+    "tube"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "window": {
+    "from": "16:00",
+    "to": "19:00"
+   },
+   "anchor": {
+    "type": "on_train"
+   },
+   "text": "Allowed Monday to Friday before 07:30, between 09:30 and 16:00, and after 19:00.",
+   "source": "tfl-cycles-on-pt"
+  },
+  {
+   "id": "thameslink-permit",
+   "kind": "permit",
+   "modes": [
+    "national-rail"
+   ],
+   "lines": [
+    "thameslink"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "capacity_not_guaranteed": true,
+   "text": "Non-folding bikes allowed off-peak, no booking; staff may refuse a busy train.",
+   "source": "thameslink-bikes"
+  },
+  {
+   "id": "thameslink-am-towards-central",
+   "kind": "restrict",
+   "modes": [
+    "national-rail"
+   ],
+   "lines": [
+    "thameslink"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "window": {
+    "from": "07:00",
+    "to": "10:00"
+   },
+   "anchor": {
+    "type": "station_event",
+    "stations": "thameslink_central_london",
+    "event": "arrive"
+   },
+   "text": "Not allowed on trains travelling towards London timed to arrive at or pass through any central London station 07:00-10:00 Monday-Friday except public holidays.",
+   "source": "thameslink-bikes",
+   "interpretation": "'Central London station' is not defined on the page; the spike uses St Pancras International, Farringdon, City Thameslink, Blackfriars and London Bridge. Needs operator confirmation."
+  },
+  {
+   "id": "thameslink-pm-away-from-central",
+   "kind": "restrict",
+   "modes": [
+    "national-rail"
+   ],
+   "lines": [
+    "thameslink"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "window": {
+    "from": "16:00",
+    "to": "19:00"
+   },
+   "anchor": {
+    "type": "station_event",
+    "stations": "thameslink_central_london",
+    "event": "depart"
+   },
+   "text": "Not allowed on trains travelling away from London timed to depart from or pass through any central London station 16:00-19:00 Monday-Friday except public holidays.",
+   "source": "thameslink-bikes",
+   "interpretation": "Same central London station set as the morning rule."
+  },
+  {
+   "id": "thameslink-bedford-luton-exception",
+   "kind": "exception",
+   "modes": [
+    "national-rail"
+   ],
+   "lines": [
+    "thameslink"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "overrides": [
+    "thameslink-am-towards-central",
+    "thameslink-pm-away-from-central"
+   ],
+   "section": {
+    "set": "thameslink_bedford_luton_airport_parkway",
+    "match": "all_stops_within"
+   },
+   "text": "You can take a bike at any time between Bedford and Luton Airport Parkway.",
+   "source": "thameslink-bikes"
+  },
+  {
+   "id": "great-northern-permit",
+   "kind": "permit",
+   "modes": [
+    "national-rail"
+   ],
+   "lines": [
+    "great-northern"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "capacity_not_guaranteed": true,
+   "text": "Non-folding bikes allowed off-peak outside the Drayton Park-Moorgate section; staff may ask you to remove a bike.",
+   "source": "great-northern-bikes"
+  },
+  {
+   "id": "great-northern-drayton-park-moorgate-ban",
+   "kind": "ban",
+   "modes": [
+    "national-rail"
+   ],
+   "lines": [
+    "great-northern"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "section": {
+    "set": "great_northern_drayton_park_moorgate",
+    "match": "traverses"
+   },
+   "text": "No non-folding bikes at any time between Drayton Park and Moorgate (deep-tube section).",
+   "source": "great-northern-bikes"
+  },
+  {
+   "id": "great-northern-am-arrive-london",
+   "kind": "restrict",
+   "modes": [
+    "national-rail"
+   ],
+   "lines": [
+    "great-northern"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "window": {
+    "from": "07:00",
+    "to": "09:30"
+   },
+   "anchor": {
+    "type": "station_event",
+    "stations": "great_northern_london_termini",
+    "event": "arrive"
+   },
+   "text": "Not allowed on trains south of Stevenage/Hertford North timed to arrive in London 07:00-09:30 Monday-Friday except public holidays.",
+   "source": "great-northern-bikes",
+   "interpretation": "'Arrive in London' anchored to King's Cross or Moorgate. Separate Cambridge 07:45-08:45 rule not encoded (out of London scope)."
+  },
+  {
+   "id": "great-northern-pm-leave-london",
+   "kind": "restrict",
+   "modes": [
+    "national-rail"
+   ],
+   "lines": [
+    "great-northern"
+   ],
+   "bike_classes": [
+    "conventional"
+   ],
+   "window": {
+    "from": "16:00",
+    "to": "19:00"
+   },
+   "anchor": {
+    "type": "station_event",
+    "stations": "great_northern_london_termini",
+    "event": "depart"
+   },
+   "text": "Not allowed on trains timed to leave London 16:00-19:00 Monday-Friday except public holidays.",
+   "source": "great-northern-bikes"
+  }
+ ],
+ "interchange_bans": [
+  {
+   "id": "tfl-elizabeth-to-tube-tcr",
+   "from_mode": "elizabeth-line",
+   "to_mode": "tube",
+   "stations": [
+    "910GTOTCTRD"
+   ],
+   "to_lines": [
+    "central",
+    "northern"
+   ],
+   "source": "tfl-cycles-on-pt",
+   "text": "You cannot change to the Tube with non-folded cycles at Tottenham Court Road for the Central or Northern lines."
+  },
+  {
+   "id": "tfl-elizabeth-to-tube-bond",
+   "from_mode": "elizabeth-line",
+   "to_mode": "tube",
+   "stations": [
+    "910GBONDST"
+   ],
+   "to_lines": [
+    "jubilee"
+   ],
+   "source": "tfl-cycles-on-pt",
+   "text": "You cannot change to the Tube with non-folded cycles at Bond Street for the Jubilee line."
+  },
+  {
+   "id": "tfl-elizabeth-to-tube-pad",
+   "from_mode": "elizabeth-line",
+   "to_mode": "tube",
+   "stations": [
+    "910GPADTLL",
+    "910GPADTON"
+   ],
+   "to_lines": [
+    "bakerloo"
+   ],
+   "source": "tfl-cycles-on-pt",
+   "text": "You cannot change to the Tube with non-folded cycles at Paddington for the Bakerloo line."
+  },
+  {
+   "id": "tfl-elizabeth-to-tube-lst",
+   "from_mode": "elizabeth-line",
+   "to_mode": "tube",
+   "stations": [
+    "910GLIVSTLL",
+    "910GLIVST"
+   ],
+   "to_lines": [
+    "central",
+    "northern"
+   ],
+   "source": "tfl-cycles-on-pt",
+   "text": "You cannot change to the Tube with non-folded cycles at Liverpool Street for the Central and Northern lines."
+  },
+  {
+   "id": "tfl-elizabeth-to-tube-stratford",
+   "from_mode": "elizabeth-line",
+   "to_mode": "tube",
+   "stations": [
+    "910GSTFD"
+   ],
+   "to_lines": [
+    "central"
+   ],
+   "source": "tfl-cycles-on-pt",
+   "text": "You cannot change to the Tube with non-folded cycles at Stratford for the Central line."
+  }
+ ]
+}

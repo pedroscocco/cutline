@@ -1,0 +1,22 @@
+graphhopper:
+  datareader.file: .cache/gh/greater-london-latest.osm.pbf
+  graph.location: .cache/gh/graph-cache
+  profiles:
+    - name: bike
+      custom_model_files: [bike.json]
+  profiles_ch:
+    - profile: bike
+  graph.encoded_values: bike_road_access, bike_access, bike_average_speed, bike_priority, bike_network, roundabout, mtb_rating, hike_rating, average_slope, country, road_class, road_environment, max_speed, ferry_speed
+  import.osm.ignored_highways: motorway,trunk
+  prepare.min_network_size: 200
+  routing.snap_preventions_default: tunnel, bridge, ferry
+  graph.dataaccess.default_type: RAM_STORE
+server:
+  application_connectors:
+  - type: http
+    port: 8989
+    bind_host: localhost
+  admin_connectors:
+  - type: http
+    port: 8990
+    bind_host: localhost

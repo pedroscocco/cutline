@@ -1,0 +1,6 @@
+"""Cutline operations: the single source of capabilities for every adapter."""
+
+from . import diagnostics, journeys, network  # noqa: F401  (register ops)
+from .registry import OPS, Op, call_op, list_ops
+
+__all__ = ["OPS", "Op", "call_op", "list_ops"]

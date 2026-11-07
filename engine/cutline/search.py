@@ -1,0 +1,498 @@
+"""Bounded, rule-first station-pair planner with rider preferences.
+
+1. Cycle-only option (GraphHopper).
+2. Candidate stations within ``max_access_min`` cycling of each end, skipping
+   stations whose lines can never carry this bike under the rule pack.
+3. Choose station pairs two ways (fast pairs and low-cycling pairs) so a
+   "least cycling" rider still gets options that are slower than cycling.
+4. Fetch concrete departures in parallel. If the timetable source cannot answer
+   (e.g. beyond its horizon), estimate from the same weekday's timetable and
+   label the result *estimated*.
+5. Evaluate every leg and interchange. Definite NOT_ALLOWED goes to ``blocked``
+   with the reason; UNKNOWN stays visible with a warning and its best guess,
+   ranked below confirmed options; it is never presented as allowed.
+6. Group options by route, rank by the rider's preference, attach live line
+   status and station facility facts.
+"""
+
+from __future__ import annotations
+
+import math
+import time as _time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta
+
+from .adapters import cycle_graphhopper as gh
+from .adapters import tfl
+from .calendar import LONDON, bank_holidays, day_label
+from .eligibility import Evaluator, load_rules
+from .log import log
+from .model import (BikeClass, Candidate, CycleLeg, Decision, Eligibility, StationStep, TransitLeg, worst)
+
+PREFERENCES = ("balanced", "least_cycling", "fastest", "fewest_changes")
+
+
+@dataclass
+class SearchParams:
+    preference: str = "balanced"
+    max_total_cycle_min: float | None = None  # hide options with more cycling than this
+    max_access_min: float = 20.0       # cycling to/from a station
+    station_radius_m: int = 5500        # crow-fly prefilter before exact cycle routing
+    max_pairs: int = 14                 # timetable calls per search (latency/cost bound)
+    max_changes: int = 1
+    entry_min: float = 3.0              # bike from street to platform (unsurveyed default)
+    exit_min: float = 2.0
+    change_penalty_min: float = 4.0
+    cycle_weight: float = 0.5           # balanced: extra cost per cycling minute
+    not_guaranteed_penalty_min: float = 2.0
+    rail_kmh_lower_bound: float = 45.0
+    cycle_time_factor: float = 1.0      # rider pace vs GraphHopper (1.2 = 20% slower)
+    live_window_min: float = 180        # within this of now, attach live line status
+    workers: int = 6
+
+
+@dataclass
+class SearchResult:
+    origin: tuple[float, float]
+    destination: tuple[float, float]
+    depart_at: datetime
+    bike: BikeClass
+    baseline: Candidate | None
+    options: list[Candidate]            # ranked by preference (confirmed first)
+    blocked: list[Candidate]            # definitely not allowed (or best guess not allowed), with reasons
+    later_legal: list[Candidate]
+    stats: dict = field(default_factory=dict)
+    params: SearchParams = field(default_factory=SearchParams)
+
+    # Back-compat for the spike CLI/report.
+    @property
+    def hybrids(self) -> list[Candidate]:
+        return [c for c in self.options if c.kind == "hybrid"]
+
+    @property
+    def rejected(self) -> list[Candidate]:
+        return self.blocked
+
+    @property
+    def recommendation(self) -> Candidate | None:
+        return self.options[0] if self.options else self.baseline
+
+
+def _crow_km(a, b) -> float:
+    lat1, lon1, lat2, lon2 = map(math.radians, (*a, *b))
+    h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
+    return 6371 * 2 * math.asin(math.sqrt(h))
+
+
+def _mins(td: timedelta) -> float:
+    return td.total_seconds() / 60
+
+
+def shown_span(start: datetime, arrive: datetime, ride_only: bool = False) -> tuple[datetime, datetime, int]:
+    """The whole-minute leave and arrive times a rider sees, and the minutes between them.
+
+    With a train, leave rounds down and arrive rounds up, so neither promises too
+    much. A ride has no timetable to meet, so its total is simply the ride time.
+    Either way the total equals the difference between the two times on screen."""
+    leave = start.replace(second=0, microsecond=0)
+    if ride_only:
+        total = round(_mins(arrive - start))
+        return leave, leave + timedelta(minutes=total), total
+    top = arrive.replace(second=0, microsecond=0)
+    up = top if top == arrive else top + timedelta(minutes=1)
+    return leave, up, round(_mins(up - leave))
+
+
+def _fmt(d: datetime) -> str:
+    return d.astimezone(LONDON).strftime("%H:%M")
+
+
+def status_of(c: Candidate) -> str:
+    """Rider-facing status: allowed | not_guaranteed | uncertain | unchecked | not_allowed."""
+    if c.decision == Decision.ALLOWED:
+        return "allowed"
+    if c.decision == Decision.ALLOWED_BUT_NOT_GUARANTEED:
+        return "not_guaranteed"
+    if c.decision == Decision.NOT_ALLOWED:
+        return "not_allowed"
+    guesses = [e.best_guess for e in c.legs if isinstance(e, Eligibility) and e.decision == Decision.UNKNOWN]
+    if guesses and all(g is not None and g.recommendable for g in guesses):
+        return "uncertain"  # rules known, a train time had to be estimated
+    if any(g == Decision.NOT_ALLOWED for g in guesses):
+        return "likely_not_allowed"
+    return "unchecked"  # no rule coverage for this operator/line
+
+
+STATUS_RANK = {"allowed": 0, "not_guaranteed": 0, "uncertain": 1, "unchecked": 2}
+
+
+@dataclass
+class PlanRun:
+    """A plan in progress: fills up as station pairs answer."""
+    o: tuple
+    d: tuple
+    t0: datetime
+    bike: BikeClass
+    base: Candidate | None
+    chosen: list
+    stats: dict
+    options: list = field(default_factory=list)
+    blocked: list = field(default_factory=list)
+    blocked_pairs: list = field(default_factory=list)
+    later: list = field(default_factory=list)
+    seen: dict = field(default_factory=dict)  # train key -> the candidate kept for it
+
+
+class Planner:
+    def __init__(self, params: SearchParams | None = None):
+        self.p = params or SearchParams()
+        if self.p.preference not in PREFERENCES:
+            raise ValueError(f"preference must be one of {PREFERENCES}")
+        self.ev = Evaluator(load_rules(), coords=tfl.coords)
+
+    # ---------------------------------------------------------------- pieces
+    def baseline(self, o, d, t0) -> Candidate | None:
+        leg = gh.cycle(o, d, "Start", "Destination")
+        if not leg:
+            return None
+        leg.duration_s *= self.p.cycle_time_factor
+        mins = leg.duration_s / 60
+        c = Candidate("cycle_only", t0, t0 + timedelta(seconds=leg.duration_s), [leg], Decision.ALLOWED,
+                      [f"Cycle all the way: {leg.distance_m/1000:.1f} km, {mins:.0f} min."], mins, {"cycle": mins})
+        c.cycle_min, c.cycle_km, c.changes, c.confidence, c.warnings = mins, leg.distance_m / 1000, 0, "routed", []
+        return c
+
+    def _end_stations(self, point, reverse: bool, bike: BikeClass):
+        found = tfl.stations_near(point[0], point[1], self.p.station_radius_m)
+        cands = [f for f in found if any(self.ev.may_permit(m, l, bike, f["stop"].id) for m in f["modes"] for l in f["lines"])]
+        legs = gh.cycle_many(point, [((f["stop"].lat, f["stop"].lon), f["stop"].name) for f in cands],
+                             "Destination" if reverse else "Start", reverse=reverse)
+        out = []
+        for f, leg in zip(cands, legs):
+            if leg:
+                leg.duration_s *= self.p.cycle_time_factor
+            if leg and leg.duration_s / 60 <= self.p.max_access_min:
+                out.append((f, leg))
+        return out
+
+    def _journeys(self, board_id: str, alight_id: str, ready: datetime) -> tuple[list[dict] | None, bool]:
+        """Concrete departures, or an estimate from a reference day's timetable."""
+        js = tfl.rail_journeys(board_id, alight_id, ready, self.p.max_changes)
+        if js is not None:
+            return js, False
+        ref_day = self._reference_day(ready.astimezone(LONDON).date())
+        if ref_day is None:
+            return None, False
+        shift = datetime.combine(ready.astimezone(LONDON).date(), datetime.min.time()) - \
+            datetime.combine(ref_day, datetime.min.time())
+        js = tfl.rail_journeys(board_id, alight_id, ready - shift, self.p.max_changes)
+        if js is None:
+            return None, False
+        for j in js:
+            j["depart"] += shift
+            j["arrive"] += shift
+            for l in j["legs"]:
+                if isinstance(l, TransitLeg):
+                    l.depart += shift
+                    l.arrive += shift
+                    l.estimated = True
+                    l.provenance.detail["estimated_from"] = ref_day.isoformat()
+        return js, True
+
+    @staticmethod
+    def _reference_day(target: date) -> date | None:
+        """A day within the planner's horizon with the same service pattern:
+        same weekday (Sunday for public holidays), in the coming week."""
+        today = datetime.now(LONDON).date()
+        hols, _ = bank_holidays()
+        want = 6 if target in hols else target.weekday()
+        for k in range(1, 8):
+            d = today + timedelta(days=k)
+            if d.weekday() == want and d not in hols and d != target:
+                return d
+        return None
+
+    def _build(self, t0, access: CycleLeg, j: dict, egress: CycleLeg, bike: BikeClass, estimated: bool) -> Candidate | None:
+        transit = [l for l in j["legs"] if isinstance(l, TransitLeg)]
+        first, last = transit[0], transit[-1]
+        ready = t0 + timedelta(seconds=access.duration_s, minutes=self.p.entry_min)
+        if first.depart < ready:
+            return None
+        legs: list = [access, StationStep(first.board, "enter", self.p.entry_min, "bike from street to platform"),
+                      StationStep(first.board, "wait", _mins(first.depart - ready), "platform wait")]
+        decisions, notes, reasons, warnings = [], [], [], []
+        in_vehicle, changes = 0.0, 0
+        for i, leg in enumerate(transit):
+            el = self.ev.evaluate(leg, bike)
+            decisions.append(el.decision)
+            in_vehicle += _mins(leg.arrive - leg.depart)
+            notes.append(f"{leg.line_name} {leg.board.name} {_fmt(leg.depart)} -> {leg.alight.name} {_fmt(leg.arrive)}: "
+                         f"{el.decision.value} - {el.summary}")
+            if el.decision == Decision.NOT_ALLOWED:
+                reasons.append(f"{leg.line_name} {_fmt(leg.depart)}: {el.summary}")
+            elif el.decision == Decision.UNKNOWN:
+                if el.best_guess is not None:
+                    word = "probably allowed" if el.best_guess.recommendable else "probably not allowed"
+                    warnings.append(f"{leg.line_name}: {word} - {el.best_guess_reason} (train timing estimated)")
+                    if not el.best_guess.recommendable:
+                        reasons.append(f"{leg.line_name} {_fmt(leg.depart)}: probably not allowed - {el.best_guess_reason}")
+                else:
+                    warnings.append(f"{leg.line_name}: bike rules not checked by Cutline - {el.summary}")
+            if leg.disrupted:
+                warnings.append(f"{leg.line_name}: TfL reports disruption on this leg")
+            legs.append(leg)
+            legs.append(el)
+            if i + 1 < len(transit):
+                changes += 1
+                ic = self.ev.evaluate_interchange(leg, transit[i + 1], bike)
+                if ic:
+                    decisions.append(ic.decision)
+                    reasons.append(f"Change at {leg.alight.name}: {ic.summary}")
+                    legs.append(ic)
+                legs.append(StationStep(leg.alight, "interchange", _mins(transit[i + 1].depart - leg.arrive), "change trains with bike"))
+        if estimated:
+            warnings.insert(0, "Train times estimated from a typical timetable for this day; check nearer the time.")
+        legs.append(StationStep(last.alight, "exit", self.p.exit_min, "platform to street"))
+        legs.append(egress)
+        arrive = last.arrive + timedelta(minutes=self.p.exit_min, seconds=egress.duration_s)
+        cycle_min = (access.duration_s + egress.duration_s) / 60
+        wait_min = _mins(first.depart - ready)
+        breakdown = {"cycle": cycle_min, "station": self.p.entry_min + self.p.exit_min, "wait": wait_min,
+                     "in_vehicle": in_vehicle, "interchange": _mins(last.arrive - first.depart) - in_vehicle}
+        c = Candidate("hybrid", t0, arrive, legs, worst(decisions), notes, 0.0, breakdown, reasons,
+                      first.depart - timedelta(minutes=self.p.entry_min, seconds=access.duration_s))
+        c.cycle_min, c.cycle_km = cycle_min, (access.distance_m + egress.distance_m) / 1000
+        c.changes, c.confidence, c.warnings = changes, ("estimated" if estimated else "scheduled"), warnings
+        return c
+
+    # --------------------------------------------------------------- ranking
+    def _score(self, c: Candidate) -> tuple:
+        """Sort key by rider preference. Door-to-door minutes are measured from
+        the latest sensible leave time, so waiting at home is not penalised."""
+        start = c.leave_by if (c.kind == "hybrid" and c.leave_by) else c.depart
+        dur = _mins(c.arrive - start)
+        nbg = self.p.not_guaranteed_penalty_min if c.decision == Decision.ALLOWED_BUT_NOT_GUARANTEED else 0
+        status = STATUS_RANK.get(status_of(c), 3)
+        pref = self.p.preference
+        if pref == "fastest":
+            # Compare what the rider sees: same arrival minute, shorter journey first.
+            _, shown_arrive, shown_total = shown_span(start, c.arrive, c.kind == "cycle_only")
+            key = (shown_arrive, shown_total)
+        elif pref == "least_cycling":
+            # Cycling dominates; a little door-to-door time and each change break near-ties
+            # (saving 1 min of riding is not worth 13 min more and an extra change).
+            key = (c.cycle_min + 0.15 * dur + 2.0 * c.changes,)
+        elif pref == "fewest_changes":
+            key = (c.changes, c.cycle_min + 0.25 * dur)
+        else:
+            key = (dur + self.p.cycle_weight * c.cycle_min + self.p.change_penalty_min * c.changes + nbg,)
+        c.generalized_cost_min = dur + self.p.cycle_weight * c.cycle_min + self.p.change_penalty_min * c.changes + nbg
+        return (status, *key)
+
+    @staticmethod
+    def _signature(c: Candidate) -> tuple:
+        return tuple((l.line_id, l.board.id, l.alight.id) for l in c.legs if isinstance(l, TransitLeg)) or ("cycle",)
+
+    def _group(self, cands: list[Candidate]) -> list[Candidate]:
+        """One card per route; other departures become ``alternatives``."""
+        groups: dict[tuple, list[Candidate]] = {}
+        for c in cands:
+            groups.setdefault(self._signature(c), []).append(c)
+        out = []
+        for g in groups.values():
+            g.sort(key=self._score)
+            best = g[0]
+            best.alternatives = sorted({_fmt(next(l for l in x.legs if isinstance(l, TransitLeg)).depart)
+                                        for x in g[1:]})[:4]
+            out.append(best)
+        return out
+
+    # ------------------------------------------------------------------ main
+    def prepare(self, o, d, t0: datetime, bike: BikeClass = BikeClass.CONVENTIONAL) -> "PlanRun":
+        """Everything that's fast: the cycle-only option and the station pairs to try."""
+        stats: dict = {"timetable_calls": 0, "estimated_pairs": 0}
+        base = self.baseline(o, d, t0)
+        base_min = base.duration_min if base else 120
+
+        origins = self._end_stations(o, reverse=False, bike=bike)
+        dests = self._end_stations(d, reverse=True, bike=bike)
+        stats["origin_stations"] = [(f["stop"].name, round(l.duration_s / 60, 1)) for f, l in origins]
+        stats["destination_stations"] = [(f["stop"].name, round(l.duration_s / 60, 1)) for f, l in dests]
+
+        pairs = []
+        for fo, lo in origins:
+            for fd, ld in dests:
+                if fo["stop"].id == fd["stop"].id:
+                    continue
+                cyc = (lo.duration_s + ld.duration_s) / 60
+                rail_lb = _crow_km((fo["stop"].lat, fo["stop"].lon), (fd["stop"].lat, fd["stop"].lon)) / self.p.rail_kmh_lower_bound * 60
+                lb = cyc + self.p.entry_min + rail_lb + self.p.exit_min
+                if cyc < base_min - 3 and lb < base_min * 1.6 + 15:
+                    pairs.append((lb, cyc, fo, lo, fd, ld))
+        stats["pairs_considered"] = len(origins) * len(dests)
+        stats["pairs_after_bounds"] = len(pairs)
+        half = self.p.max_pairs // 2
+        chosen, seen_ids = [], set()
+        for ranked in (sorted(pairs, key=lambda x: x[0]), sorted(pairs, key=lambda x: (x[1], x[0]))):
+            n = 0
+            for p in ranked:
+                k = (p[2]["stop"].id, p[4]["stop"].id)
+                if k in seen_ids:
+                    continue
+                if n >= half:
+                    break
+                seen_ids.add(k)
+                chosen.append(p)
+                n += 1
+        stats["pairs_queried"] = [(fo["stop"].name, fd["stop"].name, round(lb, 1), round(cyc, 1)) for lb, cyc, fo, _, fd, _ in chosen]
+        stats["timetable_calls"] = len(chosen)
+        return PlanRun(o, d, t0, bike, base, chosen, stats)
+
+    def fetch_pair(self, run: "PlanRun", pair: tuple) -> tuple:
+        lb, cyc, fo, lo, fd, ld = pair
+        ready = run.t0 + timedelta(seconds=lo.duration_s, minutes=self.p.entry_min)
+        try:
+            return self._journeys(fo["stop"].id, fd["stop"].id, ready)
+        except Exception as e:  # noqa: BLE001  one bad pair must not sink the plan
+            log.warning("pair failed %s -> %s: %s", fo["stop"].name, fd["stop"].name, e)
+            return None, False
+
+    def ingest(self, run: "PlanRun", pair: tuple, journeys: list | None, estimated: bool) -> None:
+        lb, cyc, fo, lo, fd, ld = pair
+        if journeys is None:
+            run.stats.setdefault("timetable_errors", []).append(f"{fo['stop'].name} -> {fd['stop'].name}")
+            return
+        run.stats["estimated_pairs"] += int(estimated)
+        pair_ok = False
+        for j in journeys:
+            c = self._build(run.t0, lo, j, ld, run.bike, estimated)
+            if not c:
+                continue
+            key = tuple((l.line_id, l.board.id, l.alight.id, l.depart) for l in c.legs if isinstance(l, TransitLeg))
+            # Duplicate station records (rail and Tube Kew Gardens) can reach the same
+            # train from two pairs. Keep the better one, so the answer never depends
+            # on which pair happened to respond first.
+            kept = run.seen.get(key)
+            if kept is not None:
+                if (c.arrive, c.cycle_min) >= (kept.arrive, kept.cycle_min):
+                    continue
+                run.options[:] = [x for x in run.options if x is not kept]
+                run.blocked[:] = [x for x in run.blocked if x is not kept]
+            run.seen[key] = c
+            st = status_of(c)
+            if st in ("not_allowed", "likely_not_allowed"):
+                run.blocked.append(c)
+            else:
+                run.options.append(c)
+                pair_ok = pair_ok or st in ("allowed", "not_guaranteed")
+        if not pair_ok:
+            run.blocked_pairs.append((lb, cyc, fo, lo, fd, ld, estimated))
+
+    def finish(self, run: "PlanRun") -> None:
+        """After all pairs: find the earliest legal option if a window blocked everything."""
+        later = []
+        confirmed = [c for c in run.options if status_of(c) in ("allowed", "not_guaranteed")]
+        if not confirmed and run.blocked:
+            for lb, cyc, fo, lo, fd, ld, est in sorted(run.blocked_pairs, key=lambda x: x[0])[:2]:
+                retry = self._next_window_end(run.blocked, fo["stop"].id)
+                if not retry:
+                    continue
+                run.stats["timetable_calls"] += 1
+                js, est2 = self._journeys(fo["stop"].id, fd["stop"].id, retry)
+                for j in js or []:
+                    c = self._build(retry - timedelta(seconds=lo.duration_s, minutes=self.p.entry_min), lo, j, ld, run.bike, est2)
+                    if c and status_of(c) in ("allowed", "not_guaranteed"):
+                        later.append(c)
+                        break
+        run.later = sorted(later, key=lambda c: c.arrive)[:1]
+
+    def snapshot(self, run: "PlanRun", final: bool = False) -> SearchResult:
+        """The best view of the plan so far. Safe to call repeatedly."""
+        stats = run.stats
+        options = list(run.options)
+        if run.base:
+            options.append(run.base)
+        cap = self.p.max_total_cycle_min
+        if cap is not None:
+            stats["hidden_by_cycle_cap"] = sum(1 for c in options if c.cycle_min > cap)
+            options = [c for c in options if c.cycle_min <= cap]
+        options = sorted(self._group(options), key=self._score)
+        blocked = sorted(self._group(list(run.blocked)), key=lambda c: c.arrive)
+        for c in options + run.later:
+            self._score(c)
+        if final:
+            self._attach_live(options, run.t0, stats)
+        stats["day_type"] = day_label(run.t0)
+        stats["cycle_time_factor"] = self.p.cycle_time_factor
+        stats["preference"] = self.p.preference
+        return SearchResult(run.o, run.d, run.t0, run.bike, run.base, options[:8], blocked[:5], run.later, stats, self.p)
+
+    def plan(self, o, d, t0: datetime, bike: BikeClass = BikeClass.CONVENTIONAL) -> SearchResult:
+        t_start = _time.monotonic()
+        run = self.prepare(o, d, t0, bike)
+        with ThreadPoolExecutor(max_workers=self.p.workers) as ex:
+            fetched = list(ex.map(lambda p: (p, self.fetch_pair(run, p)), run.chosen))
+        for pair, (journeys, estimated) in fetched:
+            self.ingest(run, pair, journeys, estimated)
+        self.finish(run)
+        result = self.snapshot(run, final=True)
+        result.stats["elapsed_s"] = round(_time.monotonic() - t_start, 2)
+        return result
+
+    def _attach_live(self, options: list[Candidate], t0: datetime, stats: dict) -> None:
+        now = datetime.now(LONDON)
+        if abs(_mins(t0 - now)) > self.p.live_window_min:
+            stats["live"] = False
+            return
+        lines = [l.line_id for c in options for l in c.legs if isinstance(l, TransitLeg)]
+        try:
+            st = tfl.line_status(lines)
+        except Exception as e:  # live data is an overlay; never fail the plan for it
+            stats["live_error"] = str(e)
+            return
+        stats["live"] = True
+        for c in options:
+            for l in c.legs:
+                if isinstance(l, TransitLeg) and (s := st.get(l.line_id)) and s["severity"] != 10:
+                    msg = f"{l.line_name}: {s['status']} now" + (f" - {s['reason']}" if s.get("reason") else "")
+                    generic = f"{l.line_name}: TfL reports disruption on this leg"
+                    c.warnings = [w for w in c.warnings if w != generic]
+                    if msg not in c.warnings:
+                        c.warnings.append(msg)
+
+    def _next_window_end(self, rejected: list[Candidate], board_id: str) -> datetime | None:
+        rules = {r["id"]: r for r in load_rules()["rules"]}
+        for c in rejected:
+            legs = [l for l in c.legs if isinstance(l, TransitLeg)]
+            if not legs or legs[0].board.id != board_id:
+                continue
+            for el in (x for x in c.legs if isinstance(x, Eligibility)):
+                for t in el.trace:
+                    r = rules.get(t.rule_id)
+                    if t.result == "applies" and r and r.get("kind") == "restrict" and "window" in r:
+                        h, m = map(int, r["window"]["to"].split(":"))
+                        return legs[0].depart.astimezone(LONDON).replace(hour=h, minute=m, second=0)
+        return None
+
+
+def compare_with_tfl(o, d, t0, bike: BikeClass = BikeClass.CONVENTIONAL) -> dict:
+    """TfL planner with bike carried, re-checked by Cutline's rule engine."""
+    ev = Evaluator(load_rules(), coords=tfl.coords)
+    t_start = _time.monotonic()
+    journeys, meta = tfl.tfl_bike_journeys(o, d, t0)
+    rows = []
+    for j in journeys:
+        transit = [l for l in j["legs"] if isinstance(l, TransitLeg)]
+        evals = [ev.evaluate(l, bike) for l in transit]
+        ics = [ic for a, b in zip(transit, transit[1:]) if (ic := ev.evaluate_interchange(a, b, bike))]
+        decision = worst([e.decision for e in evals] + [i.decision for i in ics]) if transit else Decision.ALLOWED
+        rows.append({
+            "depart": j["depart"], "arrive": j["arrive"], "duration_min": j["duration_min"],
+            "summary": " + ".join(
+                (f"{l.line_name} {l.board.name}->{l.alight.name} {_fmt(l.depart)}" if isinstance(l, TransitLeg)
+                 else f"{l['mode']} {l['minutes']}m") for l in j["legs"]),
+            "cutline_decision": decision.value,
+            "cutline_reasons": [e.summary for e in evals if not e.decision.recommendable] + [i.summary for i in ics],
+        })
+    return {"journeys": rows, "source": meta, "elapsed_s": round(_time.monotonic() - t_start, 2)}

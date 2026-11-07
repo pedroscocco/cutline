@@ -1,0 +1,209 @@
+"""Search-level invariants with fake adapters (offline, deterministic)."""
+
+from datetime import datetime, timedelta
+
+import pytest
+
+from cutline import search
+from cutline.calendar import LONDON
+from cutline.model import BikeClass, CycleLeg, Decision, Provenance, TransitLeg
+from cutline.search import PREFERENCES, Planner, SearchParams, status_of
+
+from .conftest import MILDMAY, leg, stop  # noqa: F401
+
+
+O, D = (51.5560, -0.1176), (51.5450, -0.0553)
+T0 = datetime(2026, 11, 4, 11, 0, tzinfo=LONDON)
+
+
+def _cyc(a, b, fn, tn, minutes):
+    return CycleLeg(fn, tn, minutes * 250, minutes * 60, [a, b], Provenance("fake-cycle", "2026-11-02"))
+
+
+@pytest.fixture
+def fake(monkeypatch):
+    state = {"journeys": None}
+
+    def cycle(a, b, fn, tn):
+        return _cyc(a, b, fn, tn, 30 if (fn, tn) == ("Start", "Destination") else 5)
+
+    def cycle_many(origin, targets, origin_name, reverse=False):
+        return [_cyc(origin, xy, origin_name, n, 5) for xy, n in targets]
+
+    def stations_near(lat, lon, r):
+        sid = "910GHGHI" if (lat, lon) == O else "910GHACKNYC"
+        return [{"stop": stop(sid), "modes": ["overground"], "lines": ["mildmay"], "crow_m": 100}]
+
+    def rail_journeys(a, b, t, max_changes=1):
+        return state["journeys"](t) if state["journeys"] else []
+
+    monkeypatch.setattr(search.gh, "cycle", cycle)
+    monkeypatch.setattr(search.gh, "cycle_many", cycle_many)
+    monkeypatch.setattr(search.gh, "engine_info", lambda: {"version": "fake", "osm_data_date": "2026-11-01"})
+    monkeypatch.setattr(search.tfl, "stations_near", stations_near)
+    monkeypatch.setattr(search.tfl, "rail_journeys", rail_journeys)
+    return state
+
+
+def _j(l: TransitLeg):
+    return {"depart": l.depart, "arrive": l.arrive, "legs": [l], "meta": {}}
+
+
+def test_hybrid_found_and_explained(fake):
+    fake["journeys"] = lambda t: [_j(leg("overground", "mildmay", MILDMAY, "11:10", "11:17"))]
+    r = Planner().plan(O, D, T0)
+    assert r.hybrids and r.hybrids[0].decision == Decision.ALLOWED
+    assert r.recommendation.kind == "hybrid"
+    traces = [t for l in r.hybrids[0].legs if hasattr(l, "trace") for t in l.trace]
+    assert any(t.source_url and "tfl.gov.uk" in t.source_url for t in traces)
+
+
+def test_forbidden_leg_never_recommended(fake):
+    fake["journeys"] = lambda t: [_j(leg("overground", "mildmay", MILDMAY, "11:10", "11:17"))]
+    r = Planner().plan(O, D, T0, BikeClass.EBIKE)
+    # No rule permits a non-folding e-bike on any line here, so candidate
+    # generation never even queries the timetable.
+    assert not r.hybrids and not r.stats["origin_stations"]
+    assert r.recommendation.kind == "cycle_only"
+
+
+def test_forbidden_leg_rejected_with_reason(fake):
+    fake["journeys"] = lambda t: [_j(leg("overground", "mildmay", MILDMAY, "08:30", "08:37"))]
+    r = Planner().plan(O, D, T0.replace(hour=8, minute=15))
+    assert not r.hybrids and r.rejected[0].decision == Decision.NOT_ALLOWED
+    assert "07:30-09:30" in r.rejected[0].rejected_reasons[0]
+
+
+def test_unknown_leg_shown_with_warning_below_confirmed(fake):
+    fake["journeys"] = lambda t: [_j(leg("national-rail", "southeastern", ["910GHGHI", "910GHACKNYC"], "11:10", "11:17"))]
+    r = Planner().plan(O, D, T0)
+    h = r.hybrids[0]
+    assert h.decision == Decision.UNKNOWN and status_of(h) == "unchecked"
+    assert any("not checked" in w for w in h.warnings)
+    assert r.options[0].kind == "cycle_only"  # confirmed options always rank first
+
+
+def test_definitely_forbidden_never_in_options(fake):
+    fake["journeys"] = lambda t: [_j(leg("overground", "mildmay", MILDMAY, "08:30", "08:37"))]
+    for pref in PREFERENCES:
+        r = Planner(SearchParams(preference=pref)).plan(O, D, T0.replace(hour=8, minute=15))
+        assert all(c.decision != Decision.NOT_ALLOWED for c in r.options)
+
+
+def test_least_cycling_prefers_hybrid_even_when_slower(fake):
+    # Hybrid arrives later than cycling (30 min) but cycles only 10 min.
+    fake["journeys"] = lambda t: [_j(leg("overground", "mildmay", MILDMAY, "11:20", "11:45"))]
+    fast = Planner(SearchParams(preference="fastest")).plan(O, D, T0)
+    lazy = Planner(SearchParams(preference="least_cycling")).plan(O, D, T0)
+    assert fast.options[0].kind == "cycle_only"
+    assert lazy.options[0].kind == "hybrid" and lazy.options[0].cycle_min == pytest.approx(10)
+
+
+def test_cycle_cap_hides_long_rides(fake):
+    fake["journeys"] = lambda t: [_j(leg("overground", "mildmay", MILDMAY, "11:20", "11:45"))]
+    r = Planner(SearchParams(max_total_cycle_min=15)).plan(O, D, T0)
+    assert all(c.cycle_min <= 15 for c in r.options) and r.options
+
+
+def test_estimated_timetable_when_source_cannot_answer(fake, monkeypatch):
+    target = datetime(2027, 3, 3, 11, 0, tzinfo=LONDON)  # far ahead: source "fails"
+    def journeys(t):
+        if t.date() == target.date():
+            return None
+        return [_j(leg("overground", "mildmay", MILDMAY, "11:10", "11:17", day=t.date().isoformat()))]
+    fake["journeys"] = journeys
+    r = Planner().plan(O, D, target)
+    h = r.hybrids[0]
+    assert h.confidence == "estimated" and any("estimated" in w for w in h.warnings)
+    t = next(l for l in h.legs if isinstance(l, TransitLeg))
+    assert t.depart.date() == target.date() and t.estimated
+
+
+def test_timetable_outage_does_not_invent_service(fake):
+    fake["journeys"] = lambda t: None  # adapter error (e.g. planner horizon)
+    r = Planner().plan(O, D, T0)
+    assert not r.hybrids and r.recommendation.kind == "cycle_only"
+    assert r.stats["timetable_errors"]
+
+
+def test_missed_train_is_not_offered(fake):
+    # Ready at 11:08 (5 min ride + 3 min entry); an 11:06 train cannot be caught.
+    fake["journeys"] = lambda t: [_j(leg("overground", "mildmay", MILDMAY, "11:06", "11:13"))]
+    r = Planner().plan(O, D, T0)
+    assert not r.hybrids
+
+
+def test_peak_block_offers_earliest_legal_alternative(fake):
+    def journeys(t):
+        t = t.astimezone(LONDON)
+        if t.hour < 9 or (t.hour == 9 and t.minute < 30):
+            return [_j(leg("overground", "mildmay", MILDMAY, "08:30", "08:37"))]
+        return [_j(leg("overground", "mildmay", MILDMAY, "09:31", "09:38"))]
+    fake["journeys"] = journeys
+    r = Planner().plan(O, D, T0.replace(hour=8, minute=15))
+    assert not r.hybrids and r.rejected
+    assert r.later_legal and r.later_legal[0].legs[3].depart.strftime("%H:%M") == "09:31"
+
+
+def test_pace_factor_scales_all_cycle_legs(fake):
+    fake["journeys"] = lambda t: []
+    slow = Planner(SearchParams(cycle_time_factor=1.2)).plan(O, D, T0)
+    assert slow.baseline.duration_min == pytest.approx(36)
+
+
+def test_incremental_run_matches_plan_and_shows_cycle_first(fake):
+    fake["journeys"] = lambda t: [_j(leg("overground", "mildmay", MILDMAY, "11:20", "11:45"))]
+    p = Planner()
+    run = p.prepare(O, D, T0)
+    first = p.snapshot(run)
+    assert [c.kind for c in first.options] == ["cycle_only"]  # available before any train answers
+    for pair in run.chosen:
+        js, est = p.fetch_pair(run, pair)
+        p.ingest(run, pair, js, est)
+    p.finish(run)
+    assert any(c.kind == "hybrid" for c in p.snapshot(run, final=True).options)
+    assert len(p.snapshot(run).options) == len(Planner().plan(O, D, T0).options)  # repeat snapshots are stable
+
+
+def test_failing_pair_does_not_sink_the_plan(fake, monkeypatch):
+    def boom(t):
+        raise RuntimeError("tfl down")
+    fake["journeys"] = boom
+    p = Planner()
+    run = p.prepare(O, D, T0)
+    js, est = p.fetch_pair(run, run.chosen[0])
+    assert js is None
+
+
+@pytest.mark.parametrize("near_first", [True, False])
+def test_same_train_from_two_pairs_keeps_the_better_one_in_any_order(fake, near_first):
+    fake["journeys"] = lambda t: [_j(leg("overground", "mildmay", MILDMAY, "11:20", "11:45"))]
+    p = Planner()
+    run = p.prepare(O, D, T0)
+    pair = run.chosen[0]
+    far = list(pair)
+    far[5] = _cyc(pair[4]["stop"], D, "Station", "Destination", 9)  # same train, longer last ride
+    pairs = [pair, tuple(far)] if near_first else [tuple(far), pair]
+    for x in pairs:
+        js, est = p.fetch_pair(run, x)
+        p.ingest(run, x, js, est)
+    hybrids = [c for c in run.options if c.kind == "hybrid"]
+    assert len(hybrids) == 1
+    assert hybrids[0].cycle_min == pytest.approx(10)
+
+
+def test_shown_span_total_matches_the_clock_times():
+    leave = datetime(2026, 11, 6, 10, 13, 40, tzinfo=LONDON)
+    arrive = datetime(2026, 11, 6, 11, 5, 20, tzinfo=LONDON)
+    shown_leave, shown_arrive, total = search.shown_span(leave, arrive)
+    assert (shown_leave.strftime("%H:%M"), shown_arrive.strftime("%H:%M")) == ("10:13", "11:06")
+    assert total == 53
+    on_the_minute = datetime(2026, 11, 6, 11, 5, tzinfo=LONDON)
+    assert search.shown_span(on_the_minute, on_the_minute)[1:] == (on_the_minute, 0)
+
+
+def test_shown_span_ride_total_is_the_ride_time():
+    leave = datetime(2026, 11, 6, 10, 28, 50, tzinfo=LONDON)
+    shown_leave, shown_arrive, total = search.shown_span(leave, leave + timedelta(minutes=64.4), ride_only=True)
+    assert total == 64
+    assert shown_arrive - shown_leave == timedelta(minutes=64)
