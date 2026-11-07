@@ -11,22 +11,49 @@ allowed on the chosen operator, line, train, direction, station, and departure
 at that time. Peak restrictions and practical access constraints must be
 explainable rather than hidden.
 
-This repository is intentionally documentation-first. No application stack or
-implementation has been selected. The next step is feasibility research, not
-app development.
+Research, routing design and a technical spike are complete. The MVP is in
+progress: an Android-first Expo app ([`app/`](app/README.md)) backed by the
+Cutline engine and API ([`engine/`](engine/README.md)), self-hosted on a Mac mini
+and reached over Tailscale.
 
 ## Start here
 
 - [Product brief](docs/product-brief.md)
 - [Phased plan](docs/plan.md)
+- [Phase 2 feasibility report](docs/feasibility-report.md)
+- [Phase 3 routing design](docs/routing-design.md)
+- [Phase 4 spike report](docs/spike-report.md) and [spike code](engine/README.md)
 - [Research questions](docs/research-questions.md)
 - [Foundation decision record](docs/decisions/0001-project-foundation.md)
+- [Spike routing approach decision record](docs/decisions/0002-spike-routing-approach.md)
+- [MVP stack and best-effort planning decision record](docs/decisions/0003-mvp-stack.md)
+- [Capabilities, MCP and agent auth decision record](docs/decisions/0004-capabilities-mcp-auth.md)
+
+Detailed Phase 2 evidence:
+
+- [Bicycle carriage and transit data](docs/research/bike-carriage-and-transit-data.md)
+- [Maps and cycle routing](docs/research/maps-and-cycle-routing.md)
+- [Prior art, standards, and validation](docs/research/prior-art-standards-validation.md)
 
 ## Status
 
-Phase 1: Foundation. See the plan for the outcome and gate into Phase 2.
+Phases 1–4 are complete (spike report 2026-11-02). Phase 5 (MVP) is in
+progress. The app plans real journeys with rider preferences (least cycling,
+fastest, fewest changes, balanced), estimated times when exact timetables are
+unavailable, live line status, and per-leg bike-rule explanations with sources.
+Plans show the ride-only option at once and add trains as they answer. Search and
+routing cover Greater London only ([ADR 0006](docs/decisions/0006-london-search-and-progressive-plans.md)).
+Agents can use the same capabilities through MCP (token or pairing-code auth),
+HTTP or the CLI.
+See `AGENTS.md` for the current backlog.
 
 ## License
 
 No license has been selected. Until that decision is made, no permission to
 copy, modify, or redistribute this repository is granted by default.
+
+## Diagnostics
+
+Phone request failures/timings and engine warnings can be read by agents through
+`diagnostic_events` and `diagnostic_summary`. See the [diagnostics and triage guide](docs/development/diagnostics.md)
+for setup, feedback capture, profiling and the proposed hourly PR workflow.

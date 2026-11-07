@@ -1,0 +1,84 @@
+# Cutline repository guide
+
+Read these files before proposing or implementing work:
+
+1. `README.md`
+2. `docs/product-brief.md`
+3. `docs/plan.md`
+4. `docs/feasibility-report.md`
+5. `docs/routing-design.md`, `docs/spike-report.md` and
+   `docs/decisions/0003-mvp-stack.md`
+6. `PRODUCT.md` (product truth for design work) and, once it exists, `DESIGN.md`
+7. the detailed research note relevant to the task
+
+## Current project position
+
+Phases 1–4 are complete. **Phase 5 (MVP) is in progress**: an Expo app in
+`app/` talks to the engine API in `engine/`, self-hosted on the owner's Mac
+mini and reached over Tailscale ([ADR 0003](docs/decisions/0003-mvp-stack.md)).
+Every feature is a typed op in `engine/cutline/ops/`, exposed through HTTP, MCP
+and the CLI ([ADR 0004](docs/decisions/0004-capabilities-mcp-auth.md)).
+
+**Architecture rule:** new features are written as ops (`@op(...)` functions)
+first. The app endpoints, MCP tools and CLI only adapt them. An agent must be
+able to do everything a person can do in the app.
+
+Cutline compares cycling all the way with carrying the rider's own bicycle on
+eligible rail or Overground services and cycling the final leg. A route is only
+valid when its bicycle carriage and station traversal are supported for the
+specific bicycle, service, direction, stations and time.
+
+## Working constraints
+
+- Treat `unknown` as distinct from `allowed`. Best effort is expected: show
+  uncertain or estimated options with clear warnings, ranked below confirmed
+  ones, and never label them allowed. **Hard line:** never present a leg the
+  rules definitely forbid as an option.
+- Rank by the rider's preference (least cycling, fastest, fewest changes,
+  balanced). Do not frame results as "cycling wins".
+- Preserve source provenance, source dates and native identifiers through every
+  routing decision and explanation.
+- Keep cycle routing, transit schedules, carriage rules and live disruption as
+  separate inputs with explicit adapters.
+- Do not infer bicycle access from generic accessibility or step-free data.
+- Do not use undocumented consumer endpoints or public OSMF tile/Nominatim
+  services as production infrastructure.
+- Stack (ADR 0003): Expo/React Native app, Python FastAPI engine, self-hosted
+  GraphHopper, all on the Mac mini. Keep it simple; record changes as ADRs.
+- Never cache a bike status that depends on the time; cache the day's windows and
+  derive it.
+- Never commit secrets. The TfL and Google Maps keys live in `engine/.env.local`
+  (gitignored).
+- Add consequential technical or contractual choices as decision records.
+- Update `README.md` and `docs/plan.md` when a phase gate changes so the next
+  agent can identify the current task without relying on conversation history.
+
+## Immediate next work
+
+Phase 5 backlog, in rough priority order:
+
+1. Standalone Android build: switch the map to MapLibre with free OSM vector
+   tiles (or add a Google Maps Android key) and build an APK, so the phone no
+   longer needs Metro/Expo Go.
+2. National Rail schedule adapter once Rail Data Marketplace credentials
+   arrive (replaces estimates and resolves Thameslink anchor times).
+3. Speed up far-future plans: detect the planner horizon once per search
+   instead of per station pair.
+4. Saved places beyond Home, and a share action.
+5. OAuth for hosted MCP connectors (claude.ai, ChatGPT): the MCP SDK
+   authorization-server provider, with the pairing code as consent.
+6. App features to mirror as ops when added (saved places, history).
+
+Design work uses the Impeccable skill (`.claude/skills/impeccable/`). `init` is
+done (`PRODUCT.md`) and the owner chose **the cut line** (`design/impeccable/13-decision.md`).
+It is built in the Expo app and `DESIGN.md` records it. Finish-review captures live in
+`.impeccable/review/`; real-device checks of the signature motion are still open. Earlier boards in `design/a-*` and
+`design/b-*` are evidence, not a committed identity.
+
+Engine: `cd engine && uv run pytest`. App: `cd app && npx tsc --noEmit && npx expo lint`.
+Also `npm run test:lines`, and `npm run audit:motion -- <label>` for motion and loading.
+The app is served by the `com.cutline.metro` launchd service in CI mode, so restart it
+after app changes (`launchctl kickstart -k gui/$(id -u)/com.cutline.metro`) and reopen Expo Go.
+Before trusting a test, confirm the app is running the new bundle
+([ADR 0007](docs/decisions/0007-motion-and-data.md)).
+Drive the Android emulator with `agent-device` (see `app/README.md`).

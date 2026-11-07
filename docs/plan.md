@@ -5,6 +5,8 @@ silently assume questions assigned to an earlier phase have been answered.
 
 ## 1. Foundation
 
+**Status:** Complete (2026-08-09).
+
 Create the repository, product brief, hypotheses, research questions, phased
 plan, and first commit.
 
@@ -15,6 +17,11 @@ unknowns, and work sequence, with no premature technology commitment.
 bike-on-transit concept, and are committed on the main branch.
 
 ## 2. Feasibility research
+
+**Status:** Complete; conditional gate pass (2026-08-09). See the
+[feasibility report](feasibility-report.md). Credentialed feed access,
+identifier joins, and the London cycle-route benchmark remain acceptance
+conditions before Phase 4.
 
 Research current bike-carriage rules and data availability across TfL and
 National Rail; Google/OSM and routing-provider licensing/API constraints; and
@@ -32,6 +39,9 @@ record unknown or manually maintained rule gaps.
 
 ## 3. Routing design
 
+**Status:** Complete (2026-11-02). See the [routing design](routing-design.md)
+and [ADR 0002](decisions/0002-spike-routing-approach.md).
+
 Turn the findings into a data model and compare a simple station-pair algorithm
 with proper multimodal routing.
 
@@ -45,6 +55,11 @@ Any technology choices must now be justified by Phase 2 evidence.
 
 ## 4. Technical spike
 
+**Status:** Complete; conditional gate pass (2026-11-02). See the
+[spike report](spike-report.md). Conditions carried into Phase 5: Rail Data
+Marketplace schedule access, cycle-time calibration, surveyed station access,
+and an MVP stack/hosting/map-provider decision record.
+
 Prove one London journey end-to-end using real cycle, timetable, and restriction
 data.
 
@@ -57,6 +72,12 @@ data staleness, performance, and correctness limits are documented; and the
 evidence supports a practical MVP architecture and scope.
 
 ## 5. MVP
+
+**Status:** In progress (started 2026-11-03). Stack and planning semantics in
+[ADR 0003](decisions/0003-mvp-stack.md). Working Android app against the
+self-hosted engine; backlog in `AGENTS.md`. London scope, place search and
+progressive plans are in [ADR 0006](decisions/0006-london-search-and-progressive-plans.md).
+The cut line design is built in the app; real-device checks of its motion are open.
 
 Build a map UI, route alternatives, explanations, and time-sensitive eligibility.
 
