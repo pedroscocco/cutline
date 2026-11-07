@@ -6,7 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useIsRestoring } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, StyleSheet, useColorScheme, useWindowDimensions, View } from 'react-native';
+import { Appearance, BackHandler, StyleSheet, useColorScheme, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -107,6 +107,11 @@ function Main() {
   }, []);
   useEffect(() => { locate(); }, [locate]);
 
+  // Light, dark or the phone's choice. Set app-wide so the map, keyboard and status bar follow.
+  useEffect(() => {
+    if (loaded) Appearance.setColorScheme(settings.appearance === 'system' ? 'auto' : settings.appearance);
+  }, [loaded, settings.appearance]);
+
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (draft && screen !== 'search') { setDraft(null); return true; }
@@ -174,7 +179,8 @@ function Main() {
     })().catch((e) => { trail('places_move_failed', e?.message); migrated.current = false; });
   }, [moving]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const addPlace = () => { setDraft({ name: '', icon: 'star', place: null }); openSearch('place'); };
+  // The editor first; its Where row opens the picker when the rider asks for it.
+  const addPlace = () => setDraft({ name: '', icon: 'star', place: null });
   const editPlace = (p: SavedPlace) => setDraft({ id: p.id, name: p.name, icon: p.icon, place: { label: p.label, sub: p.sub ?? undefined, lat: p.lat, lon: p.lon } });
   const savePlace = () => draft && edits.save.mutate(draft, { onSuccess: () => { trail('place_saved', draft.icon); setDraft(null); } });
   const removePlace = () => draft?.id && edits.remove.mutate(draft.id, { onSuccess: () => { trail('place_removed'); setDraft(null); } });

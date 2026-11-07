@@ -9,6 +9,7 @@ export interface Settings {
   maxCycleMin: number | null;
   bike: 'conventional' | 'ebike';
   preference: Preference;
+  appearance: 'system' | 'light' | 'dark';
   // Legacy: Home and Work before saved places moved to the server. Migrated, then cleared.
   home: Place | null;
   work: Place | null;
@@ -24,6 +25,7 @@ const DEFAULTS: Settings = {
   maxCycleMin: null,
   bike: 'conventional',
   preference: 'least_cycling',
+  appearance: 'system',
   home: null,
   work: null,
   recents: [],

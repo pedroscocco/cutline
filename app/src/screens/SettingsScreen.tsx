@@ -9,6 +9,9 @@ import { DEFAULT_SERVER, type Settings } from '../settings';
 import { type, useT } from '../theme';
 
 const CAPS: (number | null)[] = [null, 10, 15, 20, 30, 45];
+const APPEARANCE: [Settings['appearance'], string, 'brightness-auto' | 'light-mode' | 'dark-mode'][] = [
+  ['system', 'Match phone', 'brightness-auto'], ['light', 'Light', 'light-mode'], ['dark', 'Dark', 'dark-mode'],
+];
 const PACES: [number, string][] = [[0.9, 'Quick'], [1, 'Normal'], [1.1, 'Steady'], [1.2, 'Relaxed'], [1.35, 'Leisurely']];
 
 function H({ children }: { children: string }) {
@@ -58,6 +61,10 @@ export function SettingsScreen({ settings, update, saved, onAddPlace, onEditPlac
         <View style={st.row}>
           <Chip label="Standard bike" on={settings.bike === 'conventional'} onPress={() => update({ bike: 'conventional' })} />
           <Chip label="Non-folding e-bike" on={settings.bike === 'ebike'} onPress={() => update({ bike: 'ebike' })} />
+        </View>
+        <H>Appearance</H>
+        <View style={st.row}>
+          {APPEARANCE.map(([v, l, i]) => <Chip key={v} label={l} icon={i} on={settings.appearance === v} onPress={() => update({ appearance: v })} />)}
         </View>
         <H>Reports</H>
         <Text style={[type.bodyS, { color: t.ink2 }]}>See something off? Shake the phone, or tap with three fingers. You can draw on the screenshot and add a note.</Text>
