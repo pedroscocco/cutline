@@ -8,7 +8,7 @@ export interface Palette {
   ground: string; surface: string; ink: string; ink2: string; rule: string;
   plate: string; onPlate: string; onPlate2: string;
   line: string; linePlate: string; ride: string; ridePlate: string;
-  orange: string; onOrange: string; mapGround: string; scrim: string;
+  orange: string; onOrange: string; mapGround: string; scrim: string; band: string; card: string;
   act: string; onAct: string; actPlate: string;
 }
 
@@ -16,7 +16,7 @@ export const light: Palette = {
   ground: '#ECEFF2', surface: '#FFFFFF', ink: '#101216', ink2: '#3A3F47', rule: '#C3C9D0',
   plate: '#101216', onPlate: '#FFFFFF', onPlate2: '#D6DADF',
   line: '#2E6BB4', linePlate: '#5F9FEC', ride: '#E04400', ridePlate: '#FF6A2E',
-  orange: '#FF5414', onOrange: '#101216', mapGround: '#DDE2E7', scrim: 'rgba(16,18,22,0.6)',
+  orange: '#FF5414', onOrange: '#101216', mapGround: '#DDE2E7', scrim: 'rgba(16,18,22,0.6)', band: 'rgba(16,18,22,0.06)', card: '#FFFFFF',
   act: '#3F1AC4', onAct: '#FFFFFF', actPlate: '#B7ABFF',
 };
 
@@ -24,7 +24,7 @@ export const dark: Palette = {
   ground: '#0F1114', surface: '#1B1E23', ink: '#F3F5F7', ink2: '#BDC3CB', rule: '#383D45',
   plate: '#F3F5F7', onPlate: '#101216', onPlate2: '#3A3F47',
   line: '#6AA7F0', linePlate: '#2E6BB4', ride: '#FF6A2E', ridePlate: '#D43C00',
-  orange: '#FF5414', onOrange: '#101216', mapGround: '#20242A', scrim: 'rgba(0,0,0,0.65)',
+  orange: '#FF5414', onOrange: '#101216', mapGround: '#20242A', scrim: 'rgba(0,0,0,0.65)', band: 'rgba(255,255,255,0.07)', card: '#1B1E23',
   act: '#B7ABFF', onAct: '#101216', actPlate: '#3F1AC4',
 };
 

@@ -55,7 +55,7 @@ review, the verdict, DESIGN.md, and every shipping raster carrying its provenanc
 - Interactive colour, equal riding and total figures, and a one-line progress state:
   owner feedback 2026-11-06, shaped by the finish review.
 - Search and routing are limited to Greater London.
-- Signature motion built 2026-11-06: row to plate, line to spine, a cut when animations are off.
+- Results v2 (owner, in-app reports, 2026-11-07): no See the route; tap a card for its route; sorting at the bottom with icons; every card carries the decision; same-train rows stay separate but compact; "Leave in 8 min". Signature motion is now card to route, then line to spine.
 - Route keeps a map strip: the owner asked for a mobile app with a map (2026-11-02). It
   draws both ride legs. Home has no map, per the contract's FIRST VIEWPORT.
 

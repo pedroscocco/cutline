@@ -217,7 +217,7 @@ function Main() {
         <Layer on={screen === 'results'}>
           <Results title={`${from?.label === 'Current location' ? 'Here' : short(from?.label ?? 'Start')} to ${to ? short(to.label) : ''}`} sub={sub} plan={plan} error={error}
             loading={loading || (locating && !from)} preference={settings.preference} onPreference={(p) => update({ preference: p })}
-            onBack={pop} onTime={() => setSheet(true)} onRetry={from ? refresh : locate} nowM={nowForAxis}
+            onBack={pop} onTime={() => setSheet(true)} onRetry={from ? refresh : locate} nowM={nowForAxis} planningNow={when === null} active={screen === 'results'}
             onOpen={(o) => { setRoute(o); push('route'); }} />
         </Layer>
       )}

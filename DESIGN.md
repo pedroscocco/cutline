@@ -249,7 +249,7 @@ Each form always carries a text statement and its source beside it; form never s
 
 ### Buttons
 - **Shape:** full pill (29px), 58dp tall, pinned bottom with a 12px side margin.
-- **Primary:** Act Indigo fill, white label (night: #B7ABFF, Ink label), Roboto 600 at 16px, trailing arrow icon, one line.
+- **Primary:** Act Indigo fill, white label (night: #B7ABFF, Ink label), Roboto 600 at 16px, trailing arrow icon, one line. Results has none: its cards are the actions.
 - **Start ride:** same treatment as Primary, with an open-in-new icon. It hands off to Google Maps.
 - **Hover / Focus:** use Material state layers over the fill; do not add a new colour.
 
@@ -259,10 +259,12 @@ Each form always carries a text statement and its source beside it; form never s
 - **Segment (Now / Later):** 48dp pill, 1.5px outline, selected half filled with Act Indigo.
 
 ### Answer plate
-The one reversed panel: Ink at 18px radius, with riding and total as two equal 84px Archivo figures, because either alone misleads. Under Fastest they swap, total first. A ride-only option has one figure. Below them: Leave and Arrive, a comparison by arrival time ("Riding from 10:14 arrives 11:17"), the chosen line, and a permission statement with a small swatch of the bar form and its source. Totals always equal the difference between the two times shown: with a train leave rounds down and arrive rounds up; a ride's total is the ride time.
+The one reversed panel. On Results it is the top route's card: the same fields as every other card, in ink, because it ranks first. On Route it holds Leave by with arrival, riding and total. Totals always equal the difference between the two times shown: with a train leave rounds down and arrive rounds up; a ride's total is the ride time.
 
 ### Option row
-Compact, ruled: riding and total at matching size (34px Archivo counts), arrival right-aligned, one detail line, and the line at 12px high on the same clock. No card, no shadow. Tapping a row promotes it to the plate.
+Results is a list of cards (16px radius, hairline rule, white on light ground; Night Surface on dark). Every card carries what is needed to decide: riding and total as equal Archivo figures (total first under Fastest), when to leave ("Leave in 8 min" for a trip now, a clock time when planned ahead), the journey on a quiet band with its parts named underneath ("7 min", "Mildmay 40 min"), one line saying what is involved, and the bike rule with its form swatch. Arrival and step detail live on Route. A later card on the same train as an earlier one differs only in where you board, so it is compact: smaller figures and "Same Mildmay train, from Camden Road". Tapping a card opens its route; there is no separate button.
+
+Above the cards: one line saying how the list is sorted, then any disruption once (two lines, tap for all), not repeated per card. Sorting is a bar at the bottom: four segments with icon and label, the selected one in Act Indigo.
 
 ### Progress
 Ride-only shows immediately on the plate. While trains are checked, one determinate line sits under the plate with "Checking trains from …" naming the stations left, and rows arrive above it. One indicator, no per-search spinners, and it is a live region.
@@ -283,7 +285,7 @@ A vertical gutter of time, line and detail columns (64px, 28px, flexible): a dot
 Plan ahead: white, 28px top radius, 36px grab handle, a day strip where each day shows its cuts as a miniature line, a scrubbable line with a 28px Act Indigo thumb.
 
 ### Signature motion
-The chosen row's line travels into the plate while an ink surface grows from the row (340ms, cubic-bezier(0.3, 0, 0, 1)), the content fades in over 130ms, and the list settles. "See the route" then swings the same line 90 degrees into the vertical spine (320ms), and the steps fade in over it (140ms). The moving line is always the real journey line in its real forms, never a stand-in bar, so motion can't overstate permission. With Remove animations on, both are an instant cut. Both run on the UI thread. Verified on the emulator; not yet judged on real hardware.
+A tapped card grows into the route (300ms, cubic-bezier(0.2, 0, 0, 1)) as a surface the colour of the ground, then the journey line swings 90 degrees into the vertical spine (320ms) and the steps fade in over it (140ms). Back shrinks the surface into the same card (260ms) while it fades, and the list keeps its scroll position. The moving line is always the real journey line in its real forms, never a stand-in bar, so motion can't overstate permission. With Remove animations on, both are an instant cut. Both run on the UI thread. Verified on the emulator; not yet judged on real hardware.
 
 ## Do's and Don'ts
 

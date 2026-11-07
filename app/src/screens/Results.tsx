@@ -1,23 +1,28 @@
 import { type ComponentRef, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, FadeIn, FadeOut, interpolate, LinearTransition, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeOut, interpolate, LinearTransition, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import type { Option, PlanResponse, Preference, TrainLeg } from '../api';
-import { FormSwatch, JourneyLine } from '../components/Line';
-import { AppBar, AxisLabels, Button, Icon, IconButton, PreferenceChips } from '../components/ui';
-import { trail } from '../report/trail';
+import { FormSwatch, JourneyBand, type Labelled } from '../components/Line';
+import { AppBar, AxisLabels, Button, Icon, IconButton, Notice, PreferenceBar } from '../components/ui';
 import { axisFor, formOf, holdAxis, type Axis, segmentsOf } from '../lines';
+import { useNow } from '../now';
+import { trail } from '../report/trail';
 import { hhmm, legible, mins, short, type, useT } from '../theme';
 
 type Rect = { x: number; y: number; width: number; height: number };
-type Ghost = { option: Option; from: Rect; to: Rect; lineFrom: number; lineTo: number; lineX: number; lineW: number };
 
-// A row's journey line sits this far above the row's bottom edge (padding + line).
-const ROW_LINE_FROM_BOTTOM = 24;
+const trainsOf = (o: Option) => o.legs.filter((l): l is TrainLeg => l.type === 'train');
+const firstTrain = (o: Option) => trainsOf(o)[0];
 
-const firstTrain = (o: Option) => o.legs.find((l): l is TrainLeg => l.type === 'train');
+const SORTED: Record<Preference, string> = {
+  least_cycling: 'Least riding first.',
+  fastest: 'Fastest first.',
+  fewest_changes: 'Fewest changes first.',
+  balanced: 'Balancing riding and time.',
+};
 
 export function statusWords(o: Option): string {
   return { allowed: 'Bikes allowed', not_guaranteed: 'Space not guaranteed', uncertain: 'Unconfirmed: train time estimated, probably allowed',
@@ -33,22 +38,6 @@ function reasonOf(o: Option) {
   return { line: m[1], time: m[2], why };
 }
 
-function sayLines(o: Option, wayForward: boolean): [string, string] {
-  const tr = firstTrain(o);
-  if (!tr) return ['Ride all the way', `${o.cycle_km} km`];
-  const from = `${hhmm(tr.depart)} from ${short(tr.from)}`;
-  if (wayForward) return [`First ${tr.line_name} that takes bikes, ${hhmm(tr.depart)}`, `From ${short(tr.from)}. Earlier trains don't allow bikes.`];
-  if (o.status === 'allowed') return [`Bikes allowed on the ${tr.line_name}`, from];
-  if (o.status === 'not_guaranteed') return ['Allowed, space not guaranteed', `${tr.line_name} ${from}. Staff may refuse a busy train.`];
-  return [statusWords(o), `${tr.line_name} ${from}`];
-}
-
-// Compare arrivals, not durations: a later train can be shorter yet get you there later.
-function versus(o: Option, ride?: Option | null) {
-  if (o.kind !== 'hybrid' || !ride) return null;
-  return `Riding from ${hhmm(ride.leave_by)} arrives ${hhmm(ride.arrive)}.`;
-}
-
 function checkedDate(iso?: string | null) {
   if (!iso) return '';
   return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
@@ -60,6 +49,66 @@ function ruleCredit(o: Option) {
   const who = /Transport for London/.test(src.title) ? 'TfL' : src.title.split(':')[0];
   return `. ${who} rules, ${checkedDate(src.checked)}`;
 }
+
+/** When to set off: relative for a trip now, a clock time for one planned ahead. */
+function leaveOf(o: Option, now: Date | null): [string, string] {
+  if (!now) return ['Leave', hhmm(o.leave_by)];
+  let wait = mins(o.leave_by) - (now.getHours() * 60 + now.getMinutes());
+  if (wait < -720) wait += 1440;
+  if (wait <= 1) return ['Leave', 'now'];
+  if (wait < 90) return ['Leave in', `${wait} min`];
+  return ['Leave', hhmm(o.leave_by)];
+}
+
+/** What the journey involves, in one line. */
+function whatOf(o: Option): string {
+  const trains = trainsOf(o);
+  if (!trains.length) return `Ride all the way, ${o.cycle_km} km`;
+  const [a, ...rest] = trains;
+  const changes = rest.map((tr) => `, change at ${short(tr.from)} to ${tr.line_name}`).join('');
+  return `Ride to ${short(a.from)}, ${a.line_name}${changes} to ${short(trains[trains.length - 1].to)}`;
+}
+
+/** The bike rule for the row, with the form it is drawn in. */
+function ruleOf(o: Option, wayForward: boolean): string | null {
+  const tr = firstTrain(o);
+  if (!tr) return null;
+  if (wayForward) return `First ${tr.line_name} that takes bikes. Earlier ones don't.`;
+  if (o.status === 'allowed') return 'Bikes allowed';
+  if (o.status === 'not_guaranteed') {
+    const leg = trainsOf(o).find((l) => l.bike_rule?.decision === 'allowed_but_not_guaranteed') ?? tr;
+    return `Space not guaranteed on ${leg.line_name}`;
+  }
+  if (o.status === 'uncertain') return 'Probably allowed: train time estimated';
+  return statusWords(o);
+}
+
+/** The line's parts, named: "7 min", "Mildmay 40 min", "3". A wait leads in when there is one. */
+function labelled(o: Option, nowM: number | undefined): Labelled[] {
+  const segs = segmentsOf(o);
+  const trains = trainsOf(o);
+  let rides = 0;
+  let train = 0;
+  const named: Labelled[] = segs.map((s) => {
+    const span = Math.round(s.to - s.from);
+    if (s.kind === 'ride') {
+      rides += 1;
+      if (o.kind === 'cycle_only') return { ...s, label: `${o.cycle_min} min, ${o.cycle_km} km` };
+      return { ...s, label: rides === 1 ? `${span} min` : `${span}` };
+    }
+    if (s.kind === 'train') {
+      const name = trains[train++]?.line_name ?? '';
+      return { ...s, label: span >= 15 ? `${name} ${span} min` : name };
+    }
+    return s;
+  });
+  const start = segs[0]?.from;
+  if (nowM !== undefined && start !== undefined && start - nowM > 1) named.unshift({ kind: 'wait', from: nowM, to: start });
+  return named;
+}
+
+/** Same train, same arrival: the rows differ only in where you board. */
+const trainKey = (o: Option) => trainsOf(o).map((t) => `${t.line_id}@${t.arrive}`).join('|') || null;
 
 function Progress({ completed, total, pending }: { completed: number; total: number; pending: { from: string }[] }) {
   const t = useT();
@@ -76,69 +125,92 @@ function Progress({ completed, total, pending }: { completed: number; total: num
   );
 }
 
-// Rows only re-render when their own option or the clock changes, so a new train
-// arriving doesn't repaint the whole list.
-const OptionRow = memo(function OptionRow({ o, axis, preference, hidden, onPick, onRef }: {
-  o: Option; axis: Axis; preference: Preference; hidden: boolean;
-  onPick: (o: Option) => void; onRef: (id: string, v: ComponentRef<typeof View> | null) => void;
+function Figure({ n, unit, size, colour }: { n: number; unit: string; size: number; colour: string }) {
+  return (
+    <View style={st.fig}>
+      <Text style={[type.display, { fontSize: size, lineHeight: size, color: colour }]}>{n}</Text>
+      <Text style={[type.title, { fontSize: Math.max(12, Math.round(size * 0.36)), lineHeight: Math.max(13, Math.round(size * 0.36) + 1), color: colour, paddingBottom: 2 }]}>{unit}</Text>
+    </View>
+  );
+}
+
+// A route card. Every card carries what you need to decide; details live behind a tap.
+// Cards only re-render when their own option or the clock changes.
+const Card = memo(function Card({ o, axis, preference, top, sameTrain, wayForward, now, nowM, onPick, onRef }: {
+  o: Option; axis: Axis; preference: Preference; top: boolean; sameTrain: boolean; wayForward: boolean;
+  now: Date | null; nowM?: number; onPick: (o: Option) => void; onRef: (id: string, v: ComponentRef<typeof View> | null) => void;
 }) {
   const t = useT();
-  const segs = useMemo(() => segmentsOf(o), [o]);
+  const fg = top ? t.onPlate : t.ink;
+  const fg2 = top ? t.onPlate2 : t.ink2;
+  const size = sameTrain ? 26 : top ? 40 : 34;
+  const segs = useMemo(() => labelled(o, now ? nowM : undefined), [o, now, nowM]);
+  const [leaveTop, leaveBig] = leaveOf(o, now);
   const tr = firstTrain(o);
-  const d = !tr ? `Ride all the way, ${o.cycle_km} km`
-    : o.status === 'allowed' ? `${tr.line_name}, ${hhmm(tr.depart)} from ${short(tr.from)}`
-    : `${statusWords(o)}. ${tr.line_name} ${hhmm(tr.depart)} from ${short(tr.from)}`;
+  const what = sameTrain && tr ? `Same ${tr.line_name} train, from ${short(tr.from)}` : whatOf(o);
+  const rule = sameTrain ? null : ruleOf(o, wayForward);
+  const figures = o.kind === 'cycle_only'
+    ? <Figure n={o.cycle_min} unit={'min\nall riding'} size={size} colour={fg} />
+    : preference === 'fastest'
+      ? <><Figure n={o.duration_min} unit={'min\ntotal'} size={size} colour={fg} /><Figure n={o.cycle_min} unit={'min\nriding'} size={size} colour={fg} /></>
+      : <><Figure n={o.cycle_min} unit={'min\nriding'} size={size} colour={fg} /><Figure n={o.duration_min} unit={'min\ntotal'} size={size} colour={fg} /></>;
   return (
-    <Animated.View entering={FadeIn.duration(200)} layout={LinearTransition.duration(220)} style={{ opacity: hidden ? 0 : 1, backgroundColor: t.ground }}>
+    <Animated.View entering={FadeIn.duration(200)} layout={LinearTransition.duration(220)}>
       <View ref={(v) => onRef(o.id, v)} collapsable={false}>
-        <Pressable onPress={() => onPick(o)} accessibilityRole="button" accessibilityLabel={`${o.cycle_min} minutes riding, ${o.duration_min} minutes total, arrive ${hhmm(o.arrive)}. ${d}`} style={[st.opt, { borderColor: t.rule }]}>
-          <View style={st.l1}>
-            {o.kind === 'cycle_only' ? <RowFigure n={o.cycle_min} unit="min all riding" /> : (
-              <>
-                <RowFigure n={preference === 'fastest' ? o.duration_min : o.cycle_min} unit={preference === 'fastest' ? 'total' : 'riding'} />
-                <RowFigure n={preference === 'fastest' ? o.cycle_min : o.duration_min} unit={preference === 'fastest' ? 'riding' : 'total'} />
-              </>
-            )}
-            <Text style={[type.bodyS, { color: t.ink, marginLeft: 'auto' }]}>Arrive {hhmm(o.arrive)}</Text>
+        <Pressable onPress={() => onPick(o)} accessibilityRole="button" accessibilityHint="Opens the route"
+          accessibilityLabel={`${o.cycle_min} minutes riding, ${o.duration_min} minutes total. ${leaveTop} ${leaveBig}. ${what}.${rule ? ` ${rule}.` : ''}`}
+          style={[st.card, sameTrain && st.compact, top ? { backgroundColor: t.plate } : { backgroundColor: t.card, borderColor: t.rule, borderWidth: StyleSheet.hairlineWidth }]}>
+          <View style={st.head}>
+            <View style={st.figs}>{figures}</View>
+            <View style={st.leave}>
+              <Text style={[type.bodyS, { color: fg2, textAlign: 'right' }]}>{leaveTop}</Text>
+              <Text style={[type.display, { fontSize: sameTrain ? 17 : 20, lineHeight: sameTrain ? 19 : 22, color: fg, textAlign: 'right' }]}>{leaveBig}</Text>
+            </View>
           </View>
-          <Text style={[type.bodyS, { color: t.ink2, marginBottom: 8 }]} numberOfLines={2}>{d}</Text>
-          <JourneyLine segs={segs} axis={axis} height={12} />
+          {!sameTrain && <View style={{ marginTop: 10 }}><JourneyBand segs={segs} axis={axis} onPlate={top} /></View>}
+          {(o.kind === 'hybrid' || sameTrain) && <Text style={[type.bodyS, { color: top ? t.onPlate2 : t.ink, marginTop: sameTrain ? 4 : 6 }]} numberOfLines={2}>{what}</Text>}
+          {!!rule && tr && (
+            <View style={st.rule}>
+              <FormSwatch form={formOf(o.status)} colour={legible(tr.colour ?? t.line, top ? t.plate : t.card)} ink={fg} />
+              <Text style={[type.bodyS, { color: fg, flex: 1 }]} numberOfLines={2}>{rule}</Text>
+            </View>
+          )}
         </Pressable>
       </View>
     </Animated.View>
   );
 });
 
-function Figure({ n, unit }: { n: number; unit: string }) {
-  const t = useT();
-  return (
-    <View style={st.fig}>
-      <Text style={[type.display, st.num, { color: t.onPlate }]}>{n}</Text>
-      <Text style={[type.title, st.lab, { color: t.onPlate }]}>{unit}</Text>
-    </View>
-  );
-}
-
-export function Results({ title, sub, plan, error, loading, preference, onPreference, onBack, onTime, onOpen, onRetry, nowM }: {
+export function Results({ title, sub, plan, error, loading, preference, onPreference, onBack, onTime, onOpen, onRetry, nowM, planningNow, active }: {
   title: string; sub: string; plan: PlanResponse | null; error: string | null; loading: boolean; preference: Preference;
-  onPreference: (p: Preference) => void; onBack: () => void; onTime: () => void; onOpen: (o: Option) => void; onRetry: () => void; nowM?: number;
+  onPreference: (p: Preference) => void; onBack: () => void; onTime: () => void; onOpen: (o: Option) => void; onRetry: () => void;
+  nowM?: number; planningNow: boolean; active: boolean;
 }) {
   const t = useT();
   const insets = useSafeAreaInsets();
-  // A pick belongs to one plan and preference; a new search starts from the top option.
-  const pickKey = `${plan?.progress?.job_id}|${preference}`;
-  const [pickedFor, setPicked] = useState<{ key: string; id: string } | null>(null);
-  const picked = pickedFor?.key === pickKey ? pickedFor.id : null;
+  const clockNow = useNow();
+  const now = planningNow ? clockNow : null;
 
-  const { hero, rows, wayForward } = useMemo(() => {
-    if (!plan) return { hero: null, rows: [] as Option[], wayForward: false };
+  const { list, wayForward } = useMemo(() => {
+    if (!plan) return { list: [] as Option[], wayForward: false };
     const confirmed = plan.options.some((o) => o.kind === 'hybrid' && (o.status === 'allowed' || o.status === 'not_guaranteed'));
     const later = plan.earliest_legal[0];
     const wf = !!later && !confirmed && (preference === 'least_cycling' || preference === 'balanced');
-    const all = wf ? [later, ...plan.options] : [...plan.options, ...plan.earliest_legal];
-    const chosen = all.find((o) => o.id === picked) ?? all[0] ?? null;
-    return { hero: chosen, rows: all.filter((o) => o !== chosen), wayForward: wf && chosen === later };
-  }, [plan, picked, preference]);
+    return { list: wf ? [later, ...plan.options] : [...plan.options, ...plan.earliest_legal], wayForward: wf };
+  }, [plan, preference]);
+
+  // A later row on the same train as an earlier one only differs in where you board,
+  // so it shows compactly.
+  const sameTrain = useMemo(() => {
+    const seen = new Set<string>();
+    return new Set(list.filter((o) => {
+      const key = trainKey(o);
+      if (!key) return false;
+      const repeat = seen.has(key);
+      seen.add(key);
+      return repeat;
+    }).map((o) => o.id));
+  }, [list]);
 
   // One row per line and reason: the same blocked train reached from two stations is
   // one fact, not two options.
@@ -153,89 +225,82 @@ export function Results({ title, sub, plan, error, loading, preference, onPrefer
     }
     return [...seen.values()].slice(0, 2);
   }, [plan]);
+
+  // Disruption is said once, at the top, not on every card.
+  const notices = useMemo(() => [...new Set(list.flatMap((o) => o.warnings))].slice(0, 2), [list]);
   const progress = plan?.progress;
-  const fitted = useMemo(() => axisFor([...(hero ? [hero] : []), ...rows], nowM), [hero, rows, nowM]);
+  const trains = list.filter((o) => o.kind === 'hybrid').length;
+  const riding = list.some((o) => o.kind === 'cycle_only');
+  const summary = trains
+    ? `${trains} ${trains === 1 ? 'route' : 'routes'} with a train${riding ? ', and riding all the way' : ''}.`
+    : progress && !progress.done ? 'Checking trains…' : 'No trains that take bikes for this trip.';
+
+  const fitted = useMemo(() => axisFor(list, nowM), [list, nowM]);
   // Hold the clock steady for this trip. Trains arrive late, and rescaling every line
   // each time would make the whole list lurch.
   const trip = `${title}|${sub}`;
   const [clock, setClock] = useState<{ trip: string; axis: Axis } | null>(null);
   const axis = holdAxis(clock?.trip === trip ? clock.axis : null, fitted, 30);
-  if (hero && (clock?.trip !== trip || clock.axis !== axis)) setClock({ trip, axis });
-  // Signature motion: the tapped row grows into the plate, carrying its line with it.
+  if (list.length && (clock?.trip !== trip || clock.axis !== axis)) setClock({ trip, axis });
+
+  // Signature motion: the tapped card grows into the route, and shrinks back on return.
   const calm = useReducedMotion();
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const scrollY = useRef(0);
   const root = useRef<ComponentRef<typeof View>>(null);
-  const plateRef = useRef<ComponentRef<typeof View>>(null);
-  const plateLine = useRef<ComponentRef<typeof View>>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
   const rowRefs = useRef(new Map<string, ComponentRef<typeof View>>());
   const onRowRef = useCallback((id: string, v: ComponentRef<typeof View> | null) => {
     if (v) rowRefs.current.set(id, v); else rowRefs.current.delete(id);
   }, []);
   const growth = useSharedValue(0);
-  const ghostOpacity = useSharedValue(1);
-  const [ghost, setGhost] = useState<Ghost | null>(null);
-  const land = (id: string) => {
-    setPicked({ key: pickKey, id });
-    ghostOpacity.set(withTiming(0, { duration: 130 }, (done) => { if (done) scheduleOnRN(setGhost, null); }));
-  };
-  const pick = (o: Option) => {
-    trail('pick_option', o.title);
-    const row = rowRefs.current.get(o.id);
-    if (calm || ghost || !row || !plateRef.current) { setPicked({ key: pickKey, id: o.id }); return; }
-    // Measured against this screen: Android window coordinates skip the status bar.
-    root.current?.measureInWindow((rx, ry) => {
-      row.measureInWindow((x, y, width, height) => {
-        plateRef.current?.measureInWindow((px, py, pw, ph) => {
-          plateLine.current?.measureInWindow((lx, ly, lw) => {
-            growth.set(0);
-            ghostOpacity.set(1);
-            setGhost({
-              option: o,
-              from: { x: x - rx, y: y - ry, width, height },
-              to: { x: px - rx, y: py - ry + scrollY.current, width: pw, height: ph },
-              lineFrom: y - ry + height - ROW_LINE_FROM_BOTTOM, lineTo: ly - ry + scrollY.current, lineX: lx - rx, lineW: lw,
-            });
-            scroll.current?.scrollTo({ y: 0, animated: true });
-            growth.set(withTiming(1, { duration: 340, easing: Easing.bezier(0.3, 0, 0, 1) }, (done) => { if (done) scheduleOnRN(land, o.id); }));
-          });
-        });
-      });
-    });
-  };
-  // The row list is memoised, so it holds one stable handler that calls the latest pick.
-  const latestPick = useRef(pick);
-  useEffect(() => { latestPick.current = pick; });
-  const onPick = useCallback((o: Option) => latestPick.current(o), []);
+  const fade = useSharedValue(1);
+  const [ghost, setGhost] = useState<{ id: string; from: Rect } | null>(null);
 
-  const ghostBox = useAnimatedStyle(() => {
+  const measure = (id: string, then: (r: Rect) => void, missing: () => void) => {
+    const row = rowRefs.current.get(id);
+    if (!row || !root.current) { missing(); return; }
+    // Against this screen: Android window coordinates skip the status bar.
+    root.current.measureInWindow((rx, ry) => row.measureInWindow((x, y, width, height) => then({ x: x - rx, y: y - ry, width, height })));
+  };
+  const open = (o: Option) => {
+    trail('open_option', o.title);
+    if (calm || ghost) { onOpen(o); return; }
+    measure(o.id, (from) => {
+      fade.set(1);
+      growth.set(0);
+      setGhost({ id: o.id, from });
+      growth.set(withTiming(1, { duration: 300, easing: Easing.bezier(0.2, 0, 0, 1) }, (done) => { if (done) scheduleOnRN(onOpen, o); }));
+    }, () => onOpen(o));
+  };
+  // Cards are memoised, so they hold one stable handler that calls the latest open.
+  const latestOpen = useRef(open);
+  useEffect(() => { latestOpen.current = open; });
+  const onPick = useCallback((o: Option) => latestOpen.current(o), []);
+
+  // Back from the route: the full-screen ghost shrinks into its card again.
+  const ghostId = ghost?.id;
+  useEffect(() => {
+    if (!active || !ghostId) return;
+    const clear = () => setGhost(null);
+    measure(ghostId, (from) => {
+      setGhost({ id: ghostId, from });
+      growth.set(withTiming(0, { duration: 260, easing: Easing.bezier(0.3, 0, 0.8, 0.15) }));
+      fade.set(withTiming(0, { duration: 300 }, (done) => { if (done) scheduleOnRN(clear); }));
+    }, () => { fade.set(withTiming(0, { duration: 160 }, (done) => { if (done) scheduleOnRN(clear); })); });
+  }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const ghostStyle = useAnimatedStyle(() => {
     if (!ghost) return {};
     const at = (a: number, b: number) => interpolate(growth.get(), [0, 1], [a, b]);
-    return { opacity: ghostOpacity.get(), left: at(ghost.from.x, ghost.to.x), top: at(ghost.from.y, ghost.to.y),
-      width: at(ghost.from.width, ghost.to.width), height: at(ghost.from.height, ghost.to.height), borderRadius: at(4, 18) };
+    return { opacity: fade.get(), left: at(ghost.from.x, 0), top: at(ghost.from.y, 0), width: at(ghost.from.width, size.width),
+      height: at(ghost.from.height, size.height), borderRadius: at(16, 0) };
   });
-  const ghostRide = useAnimatedStyle(() => {
-    if (!ghost) return {};
-    return { opacity: ghostOpacity.get(), top: interpolate(growth.get(), [0, 1], [ghost.lineFrom, ghost.lineTo]) };
-  });
-  // When the answer changes the plate dips and recovers. It never goes fully blank.
-  const heroId = hero?.id;
-  const plateFade = useSharedValue(1);
-  useEffect(() => {
-    plateFade.set(withSequence(withTiming(0.4, { duration: 0 }), withTiming(1, { duration: 200 })));
-  }, [heroId, plateFade]);
-  const plateContent = useAnimatedStyle(() => ({ opacity: plateFade.get() }));
 
-  const [line1, line2] = hero ? sayLines(hero, wayForward) : ['', ''];
-  const heroForm = hero ? formOf(hero.status) : 'solid';
-  const waitSeg = wayForward && nowM !== undefined && hero ? [{ kind: 'wait' as const, from: nowM, to: mins(hero.leave_by) }] : [];
-
+  const picker = <PreferenceBar value={preference} onChange={onPreference} bottom={insets.bottom} />;
   return (
-    <View ref={root} collapsable={false} style={{ flex: 1, paddingTop: insets.top }}>
+    <View ref={root} collapsable={false} onLayout={(e) => setSize(e.nativeEvent.layout)} style={{ flex: 1, paddingTop: insets.top }}>
       <AppBar title={title} sub={sub} onBack={onBack} action={<IconButton name="schedule" label="Change time" onPress={onTime} />} />
-      <PreferenceChips value={preference} onChange={onPreference} />
-      {!hero && (
-        <View style={st.center}>
+      {!list.length && (
+        <View style={[st.center, { paddingBottom: 80 + insets.bottom }]}>
           {error ? (
             <>
               <Text style={[type.title, { fontSize: 25, color: t.ink, textAlign: 'center' }]}>Couldn’t plan this one</Text>
@@ -252,38 +317,19 @@ export function Results({ title, sub, plan, error, loading, preference, onPrefer
           )}
         </View>
       )}
-      {hero && (
-        <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 96 + insets.bottom }}
-          onScroll={(e) => { scrollY.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={32}
+      {!!list.length && (
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 96 + insets.bottom }}
           refreshControl={<RefreshControl refreshing={false} onRefresh={onRetry} colors={[t.act]} />}>
-          <AxisLabels axis={axis} style={{ marginHorizontal: 28, marginBottom: 6 }} />
-          <Animated.View ref={plateRef} layout={LinearTransition.duration(220)} collapsable={false} style={[st.plate, { backgroundColor: t.plate }]} accessibilityLabel={`${hero.cycle_min} minutes riding, ${hero.duration_min} minutes total. Leave ${hhmm(hero.leave_by)}, arrive ${hhmm(hero.arrive)}. ${line1}. ${line2}`}>
-            <Animated.View style={plateContent}>
-            <View style={st.top}>
-              {hero.kind === 'cycle_only' ? <Figure n={hero.cycle_min} unit={'min\nall riding'} /> : (
-                <>
-                  <Figure n={preference === 'fastest' ? hero.duration_min : hero.cycle_min} unit={preference === 'fastest' ? 'min\ntotal' : 'min\nriding'} />
-                  <Figure n={preference === 'fastest' ? hero.cycle_min : hero.duration_min} unit={preference === 'fastest' ? 'min\nriding' : 'min\ntotal'} />
-                </>
-              )}
-            </View>
-            <Text style={[type.body, { color: t.onPlate2, marginTop: 8 }]}>
-              Leave <Text style={{ color: t.onPlate, fontFamily: 'Roboto_500Medium' }}>{hhmm(hero.leave_by)}</Text>, arrive <Text style={{ color: t.onPlate, fontFamily: 'Roboto_500Medium' }}>{hhmm(hero.arrive)}</Text>
-            </Text>
-            {!!versus(hero, plan?.cycle_only) && <Text style={[type.bodyS, { color: t.onPlate2 }]}>{versus(hero, plan?.cycle_only)}</Text>}
-            <View ref={plateLine} collapsable={false} style={{ marginVertical: 14 }}><JourneyLine segs={[...waitSeg, ...segmentsOf(hero)]} axis={axis} onPlate now={wayForward ? nowM : undefined} /></View>
-            <View style={st.say}>
-              <FormSwatch form={hero.kind === 'cycle_only' ? 'ride' : heroForm} colour={hero.kind === 'cycle_only' ? t.ridePlate : legible(firstTrain(hero)?.colour ?? t.linePlate, t.plate)} ink={t.onPlate} />
-              <View style={{ flex: 1 }}>
-                <Text style={[type.body, { color: t.onPlate }]}>{line1}</Text>
-                <Text style={[type.bodyS, { color: t.onPlate2 }]}>{hero.kind === 'cycle_only' && progress && !progress.done ? `${line2}. Trains still being checked.` : line2}</Text>
-                {hero.warnings.slice(0, 2).map((w) => <Text key={w} style={[type.bodyS, { color: t.onPlate2, marginTop: 4 }]} numberOfLines={2}>{w}</Text>)}
-              </View>
-            </View>
-            </Animated.View>
-          </Animated.View>
+          <Text style={[type.bodyS, st.summary, { color: t.ink2 }]} accessibilityRole="header">
+            <Text style={{ color: t.ink, fontFamily: 'Roboto_500Medium' }}>{SORTED[preference]}</Text> {summary}
+          </Text>
+          {notices.map((w) => <Notice key={w} text={w} style={{ paddingTop: 4, paddingBottom: 0 }} />)}
           {!!progress && !progress.done && <Progress completed={progress.completed} total={progress.total} pending={progress.pending} />}
-          {rows.map((o) => <OptionRow key={o.id} o={o} axis={axis} preference={preference} hidden={ghost?.option.id === o.id} onPick={onPick} onRef={onRowRef} />)}
+          <AxisLabels axis={axis} style={{ marginHorizontal: 32, marginTop: 10, marginBottom: 4 }} />
+          {list.map((o, i) => (
+            <Card key={o.id} o={o} axis={axis} preference={preference} top={i === 0} sameTrain={sameTrain.has(o.id)}
+              wayForward={wayForward && i === 0} now={now} nowM={nowM} onPick={onPick} onRef={onRowRef} />
+          ))}
           {blocked.length > 0 && (
             // Shown so the rider knows the train exists, but faded: it is not a choice.
             <View style={st.blocked} accessibilityRole="summary">
@@ -306,52 +352,30 @@ export function Results({ title, sub, plan, error, loading, preference, onPrefer
             </View>
           )}
           {!!progress?.timed_out && <Text style={[type.bodyS, st.note, { color: t.ink2 }]}>{progress.timed_out} train searches took too long. Pull down to try again.</Text>}
-          {!!progress?.done && !!plan && !plan.options.some((o) => o.kind === 'hybrid') && !plan.earliest_legal.length && <Text style={[type.bodyS, st.note, { color: t.ink2 }]}>No useful trains that take bikes for this trip.</Text>}
           {!!plan?.meta.estimated_pairs && <Text style={[type.bodyS, st.note, { color: t.ink2 }]}>Train times estimated from a typical timetable for this day.</Text>}
           {!!plan?.meta.hidden_by_cycle_cap && <Text style={[type.bodyS, st.note, { color: t.ink2 }]}>{plan.meta.hidden_by_cycle_cap} hidden by your cycling limit.</Text>}
         </ScrollView>
       )}
-      {ghost && <Animated.View pointerEvents="none" style={[{ position: 'absolute', backgroundColor: t.plate }, ghostBox]} />}
-      {ghost && (
-        <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: ghost.lineX, width: ghost.lineW }, ghostRide]}>
-          <JourneyLine segs={segmentsOf(ghost.option)} axis={axis} onPlate />
-        </Animated.View>
-      )}
-      {hero && (
-        <View style={[st.dock, { backgroundColor: t.ground, paddingBottom: insets.bottom + 12 }]}>
-          <Button label="See the route" icon="arrow-forward" onPress={() => onOpen(hero)} />
-        </View>
-      )}
-    </View>
-  );
-}
-
-function RowFigure({ n, unit }: { n: number; unit: string }) {
-  const t = useT();
-  return (
-    <View style={st.rf}>
-      <Text style={[type.display, { fontSize: 32, lineHeight: 34, color: t.ink }]}>{n}</Text>
-      <Text style={[type.label, { color: t.ink }]}>{unit}</Text>
+      {picker}
+      {ghost && <Animated.View pointerEvents="none" style={[{ position: 'absolute', backgroundColor: t.ground }, ghostStyle]} />}
     </View>
   );
 }
 
 const st = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 },
-  plate: { marginHorizontal: 12, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16, borderRadius: 18 },
-  top: { flexDirection: 'row', alignItems: 'flex-end', gap: 22 },
-  fig: { flexDirection: 'row', alignItems: 'flex-end', gap: 7 },
-  num: { fontSize: 84, lineHeight: 84 },
-  lab: { fontSize: 20, lineHeight: 21, paddingBottom: 6 },
-  say: { flexDirection: 'row', gap: 10 },
-  blocked: { marginHorizontal: 28, marginTop: 18, opacity: 0.75 },
+  summary: { marginHorizontal: 16, marginTop: 2 },
+  card: { marginHorizontal: 16, marginTop: 8, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14, borderRadius: 16 },
+  compact: { paddingTop: 10, paddingBottom: 10 },
+  head: { flexDirection: 'row', alignItems: 'flex-start' },
+  figs: { flexDirection: 'row', alignItems: 'flex-end', gap: 14, flexShrink: 1 },
+  fig: { flexDirection: 'row', alignItems: 'flex-end', gap: 5 },
+  leave: { marginLeft: 'auto', paddingLeft: 8 },
+  rule: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
+  blocked: { marginHorizontal: 32, marginTop: 18, opacity: 0.75 },
   blockedRow: { flexDirection: 'row', gap: 10, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth },
-  opt: { marginHorizontal: 28, paddingTop: 10, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth },
-  l1: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
-  dock: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingTop: 8 },
-  rf: { flexDirection: 'row', alignItems: 'baseline', gap: 4, marginRight: 8 },
-  prog: { marginHorizontal: 28, paddingTop: 12, paddingBottom: 6, gap: 6 },
+  prog: { marginHorizontal: 16, paddingTop: 10, gap: 6 },
   track: { height: 4, borderRadius: 2, overflow: 'hidden' },
   fill: { height: 4, transformOrigin: 'left' },
-  note: { marginHorizontal: 28, marginTop: 12 },
+  note: { marginHorizontal: 32, marginTop: 12 },
 });

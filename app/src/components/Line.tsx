@@ -1,14 +1,14 @@
 import { memo, useState } from 'react';
-import { Dimensions, type LayoutChangeEvent, View } from 'react-native';
+import { Dimensions, type LayoutChangeEvent, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, Line as SvgLine, Path, Pattern, Rect } from 'react-native-svg';
 
 import type { Axis, Seg, TrainForm } from '../lines';
-import { legible, useT } from '../theme';
+import { legible, type, useT } from '../theme';
 
 // Lines of a kind share a width, so remember it: a new row draws on its first frame
 // instead of popping in after a layout pass.
 const screen = Dimensions.get('window').width;
-const seen: Record<string, number> = { journey: screen - 56, window: screen - 40 };
+const seen: Record<string, number> = { journey: screen - 64, band: screen - 64, window: screen - 40 };
 
 function useWidth(kind: string) {
   const [w, setW] = useState(seen[kind] ?? 0);
@@ -72,6 +72,49 @@ function TrainBar({ x0, x1, h, form, colour, ink }: { x0: number; x1: number; h:
     </>
   );
 }
+
+export type Labelled = Seg & { label?: string };
+
+const BAND_PAD = 5;
+const CHAR_W = 6.3; // roughly one 11px character, to keep labels from colliding
+
+/**
+ * A journey line on a quiet band, each part named underneath ("7 min", "Mildmay").
+ * The band separates the line from the rows around it so it reads as one journey.
+ */
+export const JourneyBand = memo(function JourneyBand({ segs, axis, onPlate = false, labels = true }: {
+  segs: Labelled[]; axis: Axis; onPlate?: boolean; labels?: boolean;
+}) {
+  const t = useT();
+  const { fontScale } = useWindowDimensions();
+  const [w, onLayout] = useWidth('band');
+  const x = (m: number) => ((m - axis.a) / (axis.b - axis.a)) * w;
+  const ink = onPlate ? t.onPlate2 : t.ink2;
+  const placed: { at: number; text: string }[] = [];
+  let end = -99;
+  if (labels) {
+    for (const s of segs) {
+      if (!s.label) continue;
+      const at = Math.max(x(s.from), end + 8);
+      const wide = s.label.length * CHAR_W * fontScale;
+      if (at + wide > w) continue; // a label that can't fit without colliding is left out
+      placed.push({ at, text: s.label });
+      end = at + wide;
+    }
+  }
+  return (
+    <View onLayout={onLayout} accessibilityElementsHidden importantForAccessibility="no">
+      <View style={{ borderRadius: 11, paddingVertical: BAND_PAD, backgroundColor: onPlate ? 'rgba(255,255,255,0.09)' : t.band }}>
+        <JourneyLine segs={segs} axis={axis} height={12} onPlate={onPlate} />
+      </View>
+      {placed.length > 0 && (
+        <View style={{ height: 16, marginTop: 3 }}>
+          {placed.map((p) => <Text key={`${p.at}`} style={[type.label, { position: 'absolute', left: p.at, fontSize: 11, lineHeight: 15, color: ink }]} numberOfLines={1}>{p.text}</Text>)}
+        </View>
+      )}
+    </View>
+  );
+});
 
 // A day's bike windows: a rail with the banned periods cut out.
 export const DAY_A = 300;

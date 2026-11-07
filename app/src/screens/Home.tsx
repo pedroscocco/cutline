@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { AppState, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -7,6 +6,7 @@ import type { LineStatus, Place } from '../api';
 import { DAY_A, DAY_B, Mark, WindowLine } from '../components/Line';
 import { Icon, IconButton } from '../components/ui';
 import { bikesAt } from '../lines';
+import { useNow } from '../now';
 import { useBikeWindows, useLineStatus } from '../query';
 import { asPlace, type SavedPlace } from '../places';
 import type { Settings } from '../settings';
@@ -21,18 +21,6 @@ function headline(bans: { from: string; to: string }[], minute: number) {
   if (inside) return `Bikes back at ${inside.to}`;
   if (next) return `Bikes OK until ${next.from}`;
   return bans.length ? 'Bikes OK tonight' : 'Bikes OK all day';
-}
-
-/** The current time, kept fresh so the headline can't outlive the moment it describes. */
-function useNow() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const beat = () => setNow(new Date());
-    const timer = setInterval(beat, 30000);
-    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') beat(); });
-    return () => { clearInterval(timer); sub.remove(); };
-  }, []);
-  return now;
 }
 
 function checked(iso: string | null) {

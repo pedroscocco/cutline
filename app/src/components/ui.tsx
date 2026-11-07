@@ -1,6 +1,6 @@
 import { MaterialIcons } from '@expo/vector-icons';
-import type { ComponentProps, ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { type ComponentProps, type ReactNode, useState } from 'react';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 
 import type { Axis } from '../lines';
 import { clock, PREFERENCES, type, useT } from '../theme';
@@ -45,11 +45,39 @@ export function Chip({ label, on, onPress, icon }: { label: string; on?: boolean
   );
 }
 
-export function PreferenceChips({ value, onChange }: { value: Preference; onChange: (p: Preference) => void }) {
+const PREF_ICONS: Record<Preference, IconName> = {
+  least_cycling: 'event-seat', fastest: 'bolt', fewest_changes: 'swap-horiz', balanced: 'balance',
+};
+
+/** How the list is sorted, at the bottom in thumb reach. */
+export function PreferenceBar({ value, onChange, bottom }: { value: Preference; onChange: (p: Preference) => void; bottom: number }) {
+  const t = useT();
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={s.chips}>
-      {PREFERENCES.map(([id, label]) => <Chip key={id} label={label} on={value === id} onPress={() => onChange(id)} />)}
-    </ScrollView>
+    <View style={[s.pbar, { backgroundColor: t.ground, borderColor: t.rule, paddingBottom: bottom + 8 }]} accessibilityRole="tablist">
+      {PREFERENCES.map(([id, label]) => {
+        const on = value === id;
+        return (
+          <Pressable key={id} onPress={() => onChange(id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`Sort by ${label.toLowerCase()}`}
+            style={[s.pseg, on && { backgroundColor: t.act }]}>
+            <Icon name={PREF_ICONS[id]} size={22} color={on ? t.onAct : t.ink} />
+            <Text style={[type.label, { color: on ? t.onAct : t.ink, fontSize: 12, lineHeight: 15 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** A notice that shows two lines and opens to the whole text. */
+export function Notice({ text, style }: { text: string; style?: ViewStyle }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  return (
+    <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityHint="Shows the whole notice" style={[s.warn, style]}>
+      <Icon name="info-outline" size={20} />
+      <Text style={[type.bodyS, { color: t.ink, flex: 1 }]} numberOfLines={open ? undefined : 2}>{text}</Text>
+      <Icon name={open ? 'expand-less' : 'expand-more'} size={20} />
+    </Pressable>
   );
 }
 
@@ -67,10 +95,13 @@ export function Button({ label, icon, onPress, go, style, disabled, textColor }:
 
 export function AxisLabels({ axis, style }: { axis: Axis; style?: ViewStyle }) {
   const t = useT();
+  const { fontScale } = useWindowDimensions();
   const span = axis.b - axis.a;
+  // Larger text needs fewer times along the axis, or they run into each other.
+  const ticks = fontScale > 1.15 && axis.ticks.length > 4 ? axis.ticks.filter((_, i) => i % 2 === 0) : axis.ticks;
   return (
     <View style={[{ flexDirection: 'row', height: 19 }, style]} accessibilityElementsHidden importantForAccessibility="no">
-      {axis.ticks.map((m) => {
+      {ticks.map((m) => {
         const pct = ((m - axis.a) / span) * 100;
         const pos: ViewStyle = pct > 90 ? { right: `${100 - pct}%` } : pct < 8 ? { left: `${pct}%` } : { left: `${pct}%`, transform: [{ translateX: -18 }] };
         return <Text key={m} style={[type.label, { color: t.ink2, position: 'absolute' }, pos]}>{clock(m)}</Text>;
@@ -80,9 +111,11 @@ export function AxisLabels({ axis, style }: { axis: Axis; style?: ViewStyle }) {
 }
 
 const s = StyleSheet.create({
+  pbar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 6, paddingHorizontal: 10, paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  pseg: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: 14, paddingHorizontal: 2 },
+  warn: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
   ib: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   bar: { flexDirection: 'row', alignItems: 'center', minHeight: 64, paddingHorizontal: 4 },
-  chips: { paddingHorizontal: 12, paddingBottom: 10, gap: 8 },
   chip: { minHeight: 48, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 8, borderWidth: 1.5 },
   btn: { height: 58, borderRadius: 29, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
 });

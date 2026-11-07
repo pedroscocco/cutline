@@ -159,18 +159,15 @@ def main():
     sh("adb shell input keyevent 4")
     time.sleep(1)
     row = frames("results-load", 10, lambda: tap(recent), out); show()
-    wait_for("See the route", 30)
+    wait_for(r"minutes riding, \d+ minutes total", 30)
     time.sleep(6)
-    rows_now = [(k, v) for k, v in rects().items() if re.search(r"minutes riding, \d+ minutes total, arrive", k)]
-    if len(rows_now) > 1:
-        row = frames("row-to-plate", 4, lambda: tap(rows_now[1][1]), out); show()
     fastest = find("^Fastest")
     row = frames("preference", 7, lambda: tap(fastest), out); show()
     time.sleep(2)
     tap(find("^Least riding"))
     time.sleep(5)
-    button = find("See the route")
-    row = frames("open-route", 5, lambda: tap(button), out); show()
+    cards = [v for k, v in rects().items() if re.search(r"minutes riding, \d+ minutes total", k)]
+    row = frames("open-route", 5, lambda: tap(cards[1] if len(cards) > 1 else cards[0]), out); show()
     row = frames("back", 4, lambda: sh("adb shell input keyevent 4"), out); show()
     row = frames("home-return", 4, lambda: sh("adb shell input keyevent 4"), out); show()
     tap(find("Where to"))

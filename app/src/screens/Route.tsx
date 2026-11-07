@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import Animated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { CycleLeg, Option, Place, StationLeg, TrainLeg } from '../api';
 import { FormSwatch, JourneyLine } from '../components/Line';
-import { Button, Icon, IconButton } from '../components/ui';
+import { Button, Icon, IconButton, Notice } from '../components/ui';
 import { axisFor, formOf, segmentsOf } from '../lines';
 import { trail } from '../report/trail';
 import { clock, hhmm, legible, mins, short, textOn, type, useT } from '../theme';
@@ -163,18 +163,6 @@ export function Route({ option: o, from, to, onBack }: { option: Option; from: P
         <Button label="Start ride in Maps" icon="open-in-new" onPress={openMaps} />
       </View>
     </View>
-  );
-}
-
-function Notice({ text }: { text: string }) {
-  const t = useT();
-  const [open, setOpen] = useState(false);
-  return (
-    <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityHint="Shows the whole notice" style={st.warn}>
-      <Icon name="info-outline" size={20} />
-      <Text style={[type.bodyS, { color: t.ink, flex: 1 }]} numberOfLines={open ? undefined : 2}>{text}</Text>
-      <Icon name={open ? 'expand-less' : 'expand-more'} size={20} />
-    </Pressable>
   );
 }
 
