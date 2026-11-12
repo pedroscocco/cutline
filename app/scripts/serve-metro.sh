@@ -6,6 +6,8 @@ export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/bin:/bin"
 TS_IP="${TS_IP:-100.99.26.117}"
 # Which build the phone is running, shown in Settings and sent with reports.
 # The commit, marked -local if the app has uncommitted changes, and when this bundler started.
+# launchd jobs may not read ~/.gitconfig (macOS privacy), which makes git abort, so skip it.
+export GIT_CONFIG_GLOBAL=/dev/null
 BUILD_ID="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
 [ -n "$(git status --porcelain -- . 2>/dev/null)" ] && BUILD_ID="$BUILD_ID-local"
 export EXPO_PUBLIC_BUILD_ID="$BUILD_ID" EXPO_PUBLIC_BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
