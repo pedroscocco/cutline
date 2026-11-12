@@ -3,8 +3,9 @@
 //
 // Metro's manifest always names the bundle `key: "bundle"`. In production mode Expo
 // Go treats a known key as already downloaded, so a phone would never get a new
-// build. This gives each build of the source its own key. Everything else passes
-// through untouched. Remove it once the app ships as a standalone APK.
+// build. This gives each build its own key, and serves /cutline-build so the app can
+// see that it is out of date and reload itself. Everything else passes through
+// untouched. Remove it once the app ships as a standalone APK.
 const crypto = require('crypto');
 const fs = require('fs');
 const http = require('http');
@@ -23,9 +24,17 @@ function files(dir) {
 
 const hash = crypto.createHash('sha1');
 for (const f of [path.join(root, 'App.tsx'), path.join(root, 'package-lock.json'), ...files(path.join(root, 'src'))].sort()) hash.update(fs.readFileSync(f));
+// The build stamp too: a restart can change only the environment (build id, API URL).
+const build = { build: process.env.EXPO_PUBLIC_BUILD_ID ?? 'unknown', built_at: process.env.EXPO_PUBLIC_BUILT_AT ?? null };
+hash.update(JSON.stringify(build));
 const key = `bundle-${hash.digest('hex').slice(0, 12)}`;
 
 http.createServer((req, res) => {
+  if (req.url.split('?')[0] === '/cutline-build') {
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    res.end(JSON.stringify({ ...build, key }));
+    return;
+  }
   const wantsManifest = req.url.split('?')[0] === '/' && req.headers['expo-platform'];
   const upstream = http.request({ port: METRO_PORT, path: req.url, method: req.method,
     headers: { ...req.headers, host: req.headers.host, ...(wantsManifest ? { 'accept-encoding': 'identity' } : {}) } }, (r) => {

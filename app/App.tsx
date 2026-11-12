@@ -14,6 +14,7 @@ import { captureScreen } from 'react-native-view-shot';
 
 import type { Option, Place, PlanRequest } from './src/api';
 import { persistOptions, queryClient, usePlan } from './src/query';
+import { useLatestBuild } from './src/freshness';
 import { asPlace, type Draft, type PlaceIcon, type SavedPlace, usePlaceEdits, useSavedPlaces } from './src/places';
 import { type Capture, ReportSheet } from './src/report/ReportSheet';
 import { trail, trailSnapshot } from './src/report/trail';
@@ -69,6 +70,7 @@ function metres(a: { lat: number; lon: number }, b: { lat: number; lon: number }
 }
 
 function Main() {
+  useLatestBuild();
   const { settings, update, loaded } = useSettings();
   const size = useWindowDimensions();
   const [stack, setStack] = useState<Screen[]>(['home']);

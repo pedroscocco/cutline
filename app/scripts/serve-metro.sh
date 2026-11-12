@@ -11,6 +11,8 @@ export GIT_CONFIG_GLOBAL=/dev/null
 BUILD_ID="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
 [ -n "$(git status --porcelain -- . 2>/dev/null)" ] && BUILD_ID="$BUILD_ID-local"
 export EXPO_PUBLIC_BUILD_ID="$BUILD_ID" EXPO_PUBLIC_BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+# Where the app asks whether a newer build is being served (see phone-proxy.cjs).
+export EXPO_PUBLIC_BUILD_URL="http://${TS_IP:-100.99.26.117}:8081/cutline-build"
 export REACT_NATIVE_PACKAGER_HOSTNAME="$TS_IP" EXPO_PUBLIC_API_URL="http://$TS_IP:8787" CI=1
 # Production bundle: far smoother on the phone. The proxy makes new builds reach Expo Go.
 PUBLIC_PORT=8081 METRO_PORT=8082 node scripts/phone-proxy.cjs &
