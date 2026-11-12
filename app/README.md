@@ -13,9 +13,12 @@ semantics.
 2. On the phone, with Tailscale on, open Expo Go and enter
    `exp://100.99.26.117:8081`.
 3. Metro serves a production bundle in CI mode, with no live reload. After changing
-   app code, restart it (`launchctl kickstart -k gui/$(id -u)/com.cutline.metro`) and
-   force-stop and reopen Expo Go. `scripts/phone-proxy.cjs` sits in front of Metro so
-   new builds actually reach Expo Go ([ADR 0007](../docs/decisions/0007-motion-and-data.md)).
+   app code, restart it (`launchctl kickstart -k gui/$(id -u)/com.cutline.metro`).
+   `scripts/phone-proxy.cjs` sits in front of Metro so new builds actually reach Expo Go
+   ([ADR 0007](../docs/decisions/0007-motion-and-data.md)), and serves `/cutline-build`.
+   The app checks that on launch and whenever it returns to the foreground, and
+   reloads itself into a newer build (`src/freshness.ts`), so the phone needs no
+   force-stop. Settings → About shows the build the phone is running.
 
 ## Develop with the Android emulator
 
