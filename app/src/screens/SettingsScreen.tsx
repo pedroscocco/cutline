@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import app from '../../app.json';
 import { api } from '../api';
+import { buildId, builtAt } from '../diagnostics';
 import { AppBar, Chip, Icon } from '../components/ui';
 import type { SavedPlace } from '../places';
 import { DEFAULT_SERVER, RIDE_APPS, type RideApp, type Settings } from '../settings';
@@ -81,6 +83,9 @@ export function SettingsScreen({ settings, update, saved, onAddPlace, onEditPlac
           <Chip label="Reset" onPress={() => { setUrl(DEFAULT_SERVER); update({ serverUrl: DEFAULT_SERVER }); setCheck(null); }} />
         </View>
         {!!check && <Text style={[type.bodyS, { color: t.ink, marginTop: 8 }]}>{check}</Text>}
+        <H>About</H>
+        <Text style={[type.body, { color: t.ink }]} selectable>Cutline {app.expo.version}, build {buildId}</Text>
+        {builtAt && <Text style={[type.bodyS, { color: t.ink2, marginTop: 4 }]}>Built {builtAt.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</Text>}
       </ScrollView>
     </View>
   );

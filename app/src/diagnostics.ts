@@ -14,6 +14,8 @@ export const diagnosticId = () => `${Date.now().toString(36)}-${Math.random().to
 const session = diagnosticId();
 export const diagnosticSession = session;
 const build = (process.env.EXPO_PUBLIC_BUILD_ID ?? 'unknown').replace(/[^a-zA-Z0-9_.-]/g, '_').slice(0, 80) || 'unknown';
+export const buildId = build;
+export const builtAt = process.env.EXPO_PUBLIC_BUILT_AT ? new Date(process.env.EXPO_PUBLIC_BUILT_AT) : null;
 const environment = __DEV__ ? 'development' : 'release';
 type Pending = { base: string; event: DiagnosticEvent };
 let queue: Pending[] = [];
