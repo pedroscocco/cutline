@@ -207,3 +207,27 @@ def test_shown_span_ride_total_is_the_ride_time():
     shown_leave, shown_arrive, total = search.shown_span(leave, leave + timedelta(minutes=64.4), ride_only=True)
     assert total == 64
     assert shown_arrive - shown_leave == timedelta(minutes=64)
+
+
+def test_a_direct_train_is_asked_about_even_when_closer_stations_fill_the_budget(fake, monkeypatch):
+    # Stepney Green -> Holloway, 12 Nov: near Tube and Great Northern stations used every
+    # timetable call, so the one-train Windrush pair from Whitechapel was never asked.
+    from cutline.model import Stop
+
+    near = [{"stop": Stop(f"940GNEAR{i}", f"Near {i}", O[0] + i * 1e-4, O[1]), "modes": ["tube"],
+             "lines": {"district"}, "crow_m": 100} for i in range(12)]
+    far = {"stop": stop("910GHGHI"), "modes": ["overground"], "lines": {"mildmay"}, "crow_m": 3000}
+    ends = [{"stop": Stop(f"910GEND{i}", f"End {i}", D[0] + i * 1e-4, D[1]), "modes": ["national-rail"],
+             "lines": {"great-northern"}, "crow_m": 100} for i in range(3)]
+    dest = {"stop": stop("910GHACKNYC"), "modes": ["overground"], "lines": {"mildmay"}, "crow_m": 2000}
+
+    def cycle_many(origin, targets, origin_name, reverse=False):
+        # The direct pair needs the most cycling, so neither old ranking reached it.
+        return [_cyc(origin, xy, origin_name, n, 12 if n in ("Highbury & Islington", far["stop"].name,
+                                                             dest["stop"].name) else 3) for xy, n in targets]
+
+    monkeypatch.setattr(search.gh, "cycle_many", cycle_many)
+    monkeypatch.setattr(search.tfl, "stations_near", lambda lat, lon, r: near + [far] if (lat, lon) == O else ends + [dest])
+    run = Planner().prepare(O, D, T0)
+    asked = {(fo["stop"].id, fd["stop"].id) for _, _, fo, _, fd, _ in run.chosen}
+    assert ("910GHGHI", "910GHACKNYC") in asked

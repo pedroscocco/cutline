@@ -39,7 +39,7 @@ class SearchParams:
     max_total_cycle_min: float | None = None  # hide options with more cycling than this
     max_access_min: float = 20.0       # cycling to/from a station
     station_radius_m: int = 5500        # crow-fly prefilter before exact cycle routing
-    max_pairs: int = 14                 # timetable calls per search (latency/cost bound)
+    max_pairs: int = 18                 # timetable calls per search (latency/cost bound)
     max_changes: int = 1
     entry_min: float = 3.0              # bike from street to platform (unsurveyed default)
     exit_min: float = 2.0
@@ -332,15 +332,23 @@ class Planner:
                     pairs.append((lb, cyc, fo, lo, fd, ld))
         stats["pairs_considered"] = len(origins) * len(dests)
         stats["pairs_after_bounds"] = len(pairs)
-        half = self.p.max_pairs // 2
+        # A third of the budget each: one train all the way (both stations on a line
+        # that may take the bike there), quickest in principle, least cycling. Without
+        # the first, near stations with no useful line (or three records of one
+        # station) can use up the budget before the obvious direct train is asked about.
+        def rides(f, line):
+            return any(self.ev.may_permit(m, line, bike, f["stop"].id) for m in f["modes"])
+        direct = [p for p in pairs if any(rides(p[2], l) and rides(p[4], l) for l in set(p[2]["lines"]) & set(p[4]["lines"]))]
+        share = self.p.max_pairs // 3
         chosen, seen_ids = [], set()
-        for ranked in (sorted(pairs, key=lambda x: x[0]), sorted(pairs, key=lambda x: (x[1], x[0]))):
+        for ranked in (sorted(direct, key=lambda x: x[0]), sorted(pairs, key=lambda x: x[0]),
+                       sorted(pairs, key=lambda x: (x[1], x[0]))):
             n = 0
             for p in ranked:
                 k = (p[2]["stop"].id, p[4]["stop"].id)
                 if k in seen_ids:
                     continue
-                if n >= half:
+                if n >= share:
                     break
                 seen_ids.add(k)
                 chosen.append(p)

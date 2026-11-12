@@ -165,8 +165,10 @@ failure yields no hybrid for that pair and a visible note.
    none of whose lines could ever be permitted for this bike class
    (eligibility-aware generation, a cheap lower bound only).
 3. **Pair pruning:** lower bound = access + entry + crow-fly/45 km/h + exit +
-   egress. Keep pairs whose bound beats the baseline and query the best
-   `max_pairs` (10).
+   egress. Keep pairs whose bound beats the baseline and query `max_pairs` (18):
+   a third each for one-train pairs (both stations on a line that may take the
+   bike there), the lowest bound, and the least cycling. Without the one-train
+   share, near stations with no useful line can use the whole budget first.
 4. **Timetable:** for each pair, departures after `t0 + access + entry`, at most
    one change. Walking appears only inside interchanges (≤10 min).
 5. **Evaluate** every leg and interchange; combine by worst. Keep rejected
