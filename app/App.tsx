@@ -6,7 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useIsRestoring } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Appearance, BackHandler, StyleSheet, useColorScheme, useWindowDimensions, View } from 'react-native';
+import { Appearance, AppState, BackHandler, StyleSheet, useColorScheme, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -60,6 +60,14 @@ function Layer({ on, children }: { on: boolean; children: ReactNode }) {
   return <View style={[StyleSheet.absoluteFill, { backgroundColor: t.ground, display: on ? 'flex' : 'none' }]}>{children}</View>;
 }
 
+// GPS wobble shouldn't re-plan; a real move should.
+const MOVED_M = 150;
+function metres(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
+  const x = (b.lon - a.lon) * Math.cos(((a.lat + b.lat) / 2) * Math.PI / 180) * 111320;
+  const y = (b.lat - a.lat) * 110540;
+  return Math.hypot(x, y);
+}
+
 function Main() {
   const { settings, update, loaded } = useSettings();
   const size = useWindowDimensions();
@@ -83,29 +91,56 @@ function Main() {
   const [sheet, setSheet] = useState(false);
   const [report, setReport] = useState<Capture | null>(null);
 
-  const locate = useCallback(async () => {
-    setLocating(true);
-    try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      trail('location_permission', status);
-      if (status !== 'granted') return;
-      // A fresh fix can hang without ever failing, which would leave a spinner forever.
-      const fresh = () => Promise.race([
-        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
-        new Promise<null>((resolve) => setTimeout(() => resolve(null), 15000)),
-      ]);
-      const pos = (await Location.getLastKnownPositionAsync({ maxAge: 600000 })) ?? (await fresh());
-      if (!pos) { trail('location_failed', 'no position'); return; }
-      const p = { label: 'Current location', lat: pos.coords.latitude, lon: pos.coords.longitude };
-      setHere(p);
-      setFrom((f) => f ?? p);
-    } catch (e: any) {
-      trail('location_failed', e?.message);
-    } finally {
-      setLocating(false);
-    }
+  // Where the rider is now. A recent fix answers fast; a fresh one follows and wins if the
+  // rider has moved. Runs at launch, on return to the app, on every new plan and on pull
+  // to refresh, so "Here" never sticks at the place the app was opened.
+  const hereRef = useRef<Place | null>(null);
+  const finding = useRef<Promise<boolean> | null>(null);
+  const place = useCallback((lat: number, lon: number) => {
+    const old = hereRef.current;
+    if (old && metres(old, { lat, lon }) < MOVED_M) return false;
+    const p = { label: 'Current location', lat, lon };
+    hereRef.current = p;
+    setHere(p);
+    // Only follow the rider if the start is their location, not a place they picked.
+    setFrom((f) => (!f || f.label === 'Current location' ? p : f));
+    if (old) trail('location_moved', `${Math.round(metres(old, p))} m`);
+    return !!old;
   }, []);
-  useEffect(() => { locate(); }, [locate]);
+  const locate = useCallback((): Promise<boolean> => {
+    if (finding.current) return finding.current;
+    const run = (async () => {
+      setLocating(true);
+      let moved = false;
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        trail('location_permission', status);
+        if (status !== 'granted') return false;
+        const recent = await Location.getLastKnownPositionAsync({ maxAge: 60000 });
+        if (recent) moved = place(recent.coords.latitude, recent.coords.longitude) || moved;
+        // A fresh fix can hang without ever failing, which would leave a spinner forever.
+        const fresh = await Promise.race([
+          Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 15000)),
+        ]);
+        if (fresh) moved = place(fresh.coords.latitude, fresh.coords.longitude) || moved;
+        else if (!recent) trail('location_failed', 'no position');
+      } catch (e: any) {
+        trail('location_failed', e?.message);
+      } finally {
+        setLocating(false);
+        finding.current = null;
+      }
+      return moved;
+    })();
+    finding.current = run;
+    return run;
+  }, [place]);
+  useEffect(() => {
+    locate();
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') locate(); });
+    return () => sub.remove();
+  }, [locate]);
 
   // Light, dark or the phone's choice. Set app-wide so the map, keyboard and status bar follow.
   useEffect(() => {
@@ -143,7 +178,7 @@ function Main() {
     trail('destination', p.type);
     setTo(p);
     if (planError) refresh(); // asking again after a failure must try again
-    if (!from) locate();
+    locate(); // the rider may have moved since the last plan
     update({ recents: [p, ...settings.recents.filter((r) => r.label !== p.label)].slice(0, 5) });
     setStack(['home', 'results']);
   };
@@ -225,7 +260,7 @@ function Main() {
         <Layer on={screen === 'results' || screen === 'route'}>
           <Results title={`${from?.label === 'Current location' ? 'Here' : short(from?.label ?? 'Start')} to ${to ? short(to.label) : ''}`} sub={sub} plan={plan} error={error}
             loading={loading || (locating && !from)} preference={settings.preference} onPreference={(p) => update({ preference: p })}
-            onBack={pop} onTime={() => setSheet(true)} onRetry={from ? refresh : locate} nowM={nowForAxis} planningNow={when === null}
+            onBack={pop} onTime={() => setSheet(true)} onRetry={async () => { if (!(await locate())) refresh(); }} nowM={nowForAxis} planningNow={when === null}
             onOpen={(o) => { setRoute(o); push('route'); }} />
         </Layer>
       )}
