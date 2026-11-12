@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '../api';
 import { AppBar, Chip, Icon } from '../components/ui';
 import type { SavedPlace } from '../places';
-import { DEFAULT_SERVER, type Settings } from '../settings';
+import { DEFAULT_SERVER, RIDE_APPS, type RideApp, type Settings } from '../settings';
 import { type, useT } from '../theme';
 
 const CAPS: (number | null)[] = [null, 10, 15, 20, 30, 45];
@@ -62,6 +62,11 @@ export function SettingsScreen({ settings, update, saved, onAddPlace, onEditPlac
           <Chip label="Standard bike" on={settings.bike === 'conventional'} onPress={() => update({ bike: 'conventional' })} />
           <Chip label="Non-folding e-bike" on={settings.bike === 'ebike'} onPress={() => update({ bike: 'ebike' })} />
         </View>
+        <H>Ride with</H>
+        <View style={st.row}>
+          {(Object.keys(RIDE_APPS) as RideApp[]).map((a) => <Chip key={a} label={RIDE_APPS[a]} on={settings.rideApp === a} onPress={() => update({ rideApp: a })} />)}
+        </View>
+        <Text style={[type.bodyS, { color: t.ink2, marginTop: 8 }]}>Start ride hands the first ride to this app. Citymapper opens on its own pick of mode, so tap Cycle.</Text>
         <H>Appearance</H>
         <View style={st.row}>
           {APPEARANCE.map(([v, l, i]) => <Chip key={v} label={l} icon={i} on={settings.appearance === v} onPress={() => update({ appearance: v })} />)}

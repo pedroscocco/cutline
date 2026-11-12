@@ -231,7 +231,7 @@ function Main() {
       )}
       {stack.includes('route') && route && from && to && (
         <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(160)} style={StyleSheet.absoluteFill}>
-          <Layer on={screen === 'route'}><Route option={route} from={from} to={to} onBack={pop} /></Layer>
+          <Layer on={screen === 'route'}><Route option={route} from={from} to={to} rideApp={settings.rideApp} onBack={pop} /></Layer>
         </Animated.View>
       )}
       {stack.includes('search') && (

@@ -3,6 +3,9 @@ import { useEffect, useState } from 'react';
 
 import type { Place, Preference } from './api';
 
+export type RideApp = 'citymapper' | 'google';
+export const RIDE_APPS: Record<RideApp, string> = { citymapper: 'Citymapper', google: 'Google Maps' };
+
 export interface Settings {
   serverUrl: string;
   pace: number; // 1.0 = router default, 1.2 = 20% slower
@@ -10,6 +13,7 @@ export interface Settings {
   bike: 'conventional' | 'ebike';
   preference: Preference;
   appearance: 'system' | 'light' | 'dark';
+  rideApp: RideApp;
   // Legacy: Home and Work before saved places moved to the server. Migrated, then cleared.
   home: Place | null;
   work: Place | null;
@@ -26,6 +30,7 @@ const DEFAULTS: Settings = {
   bike: 'conventional',
   preference: 'least_cycling',
   appearance: 'system',
+  rideApp: 'citymapper',
   home: null,
   work: null,
   recents: [],

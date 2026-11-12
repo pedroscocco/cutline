@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import Animated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import { Button, Icon, IconButton, Notice } from '../components/ui';
 import { axisFor, formOf, segmentsOf } from '../lines';
 import { trail } from '../report/trail';
 import { clock, hhmm, legible, mins, short, textOn, type, useT } from '../theme';
+import { RIDE_APPS, type RideApp } from '../settings';
 import { statusWords } from './Results';
 
 // Muted basemaps so the route is the only colour on the map.
@@ -32,7 +33,7 @@ function headline(tr: TrainLeg, o: Option) {
   return statusWords(o);
 }
 
-export function Route({ option: o, from, to, onBack }: { option: Option; from: Place; to: Place; onBack: () => void }) {
+export function Route({ option: o, from, to, rideApp, onBack }: { option: Option; from: Place; to: Place; rideApp: RideApp; onBack: () => void }) {
   const t = useT();
   const insets = useSafeAreaInsets();
   const map = useRef<MapView>(null);
@@ -66,12 +67,19 @@ export function Route({ option: o, from, to, onBack }: { option: Option; from: P
   const turnAxis = useMemo(() => axisFor([o]), [o]);
   const firstCycle = o.legs.find((l): l is CycleLeg => l.type === 'cycle');
   const openMaps = () => {
-    trail('open_maps');
+    trail('open_maps', rideApp);
     const end = firstCycle?.polyline[firstCycle.polyline.length - 1] ?? [to.lat, to.lon];
     const dest = `${end[0]},${end[1]}`;
-    const web = `https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=bicycling`;
-    const url = Platform.OS === 'android' ? `google.navigation:q=${dest}&mode=b` : web;
-    Linking.openURL(url).catch(() => Linking.openURL(web));
+    const name = encodeURIComponent(firstCycle?.to ?? short(to.label));
+    // Documented links only. google.navigation: is Google's private scheme: other apps that
+    // claim it (Citymapper does) read the whole thing as a search for the text.
+    if (rideApp === 'citymapper') {
+      // Citymapper's launch link has no mode, so it opens on its own pick; Cycle is one tap.
+      const q = `endcoord=${dest}&endname=${name}`;
+      Linking.openURL(`citymapper://directions?${q}`).catch(() => Linking.openURL(`https://citymapper.com/directions?${q}`));
+    } else {
+      Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=bicycling&dir_action=navigate`);
+    }
   };
   // Running clock for steps the plan doesn't time-stamp directly.
   const clocks = useMemo(() => {
@@ -160,7 +168,7 @@ export function Route({ option: o, from, to, onBack }: { option: Option; from: P
         </View>
       </ScrollView>
       <View style={[st.dock, { backgroundColor: t.ground, paddingBottom: insets.bottom + 12 }]}>
-        <Button label="Start ride in Maps" icon="open-in-new" onPress={openMaps} />
+        <Button label={`Start ride in ${RIDE_APPS[rideApp]}`} icon="open-in-new" onPress={openMaps} />
       </View>
     </View>
   );
