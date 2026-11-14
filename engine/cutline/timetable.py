@@ -164,7 +164,7 @@ def build(src: Path | None = None, out: Path = STORE) -> dict:
     with open(tmp, "wb") as fh:
         pickle.dump({"meta": meta, "schedules": schedules, "cancels": cancels}, fh, protocol=pickle.HIGHEST_PROTOCOL)
     tmp.replace(out)
-    for f in (_load, _index, coverage, day):
+    for f in (_load, _index, coverage, covered_stations, day):
         f.cache_clear()
     log.info("timetable built: %s trains from %s", len(schedules), src.name)
     return meta
@@ -242,9 +242,128 @@ def info() -> dict | None:
         return None
     m = data["meta"]
     first, last = coverage()
+    tube = _load_tube()
+    t = tube["meta"] if tube else None
     return m | {"covers": [first.isoformat(), last.isoformat()] if first else None,
+                "tube": t and {k: t[k] for k in ("built_at", "journeys", "lines", "errors")},
                 "summary": f"Network Rail schedule extract {m['extract_timestamp'][:10]} (sequence {m['sequence']}), "
-                           f"{m['trains']} London-area trains, day-specific to {last}"}
+                           f"{m['trains']} London-area trains, day-specific to {last}"
+                           + (f"; Tube and DLR typical timetables from TfL ({t['built_at'][:10]})" if t else "")}
+
+
+# --------------------------------------------------------- Tube and DLR
+TUBE_STORE = ROOT / ".cache" / "timetable" / "tube.pickle"
+TUBE_MAX_AGE_DAYS = 7
+# Lines with at least one section where the rules can allow a bike. Victoria and
+# Waterloo & City never can, so they are not fetched.
+TUBE_LINES = ("bakerloo", "central", "circle", "district", "hammersmith-city", "jubilee", "metropolitan",
+              "northern", "piccadilly", "dlr")
+
+
+def _day_types(name: str) -> set[str]:
+    """TfL schedule names -> weekday keys ('0'..'6', 'hol')."""
+    n = name.lower()
+    out = set()
+    if "monday - friday" in n:
+        out |= {"0", "1", "2", "3", "4"}
+    if "monday - thursday" in n:
+        out |= {"0", "1", "2", "3"}
+    if n.startswith("friday") or n == "friday":
+        out.add("4")
+    if "saturday" in n:
+        out.add("5")
+    if "sunday" in n:
+        out.add("6")
+    if "public holiday" in n:
+        out.add("hol")
+    return out
+
+
+def build_tube(out: Path = TUBE_STORE) -> dict:
+    """Typical Tube and DLR timetables from TfL (Line/{id}/Timetable from every route start).
+    About 80 calls, cached for a week. TfL's timetables carry no planned closures:
+    those come from TfL status for the date (layer 2)."""
+    from .adapters import tfl
+    from .http import get_json
+    patterns = []  # (line, mode, direction, start stop, [(stop, offset)], {day key: [minutes]}, schedule names)
+    errors = []
+    retrieved = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    for line in TUBE_LINES:
+        mode = "dlr" if line == "dlr" else "tube"
+        for direction in ("outbound", "inbound"):
+            seq, _ = get_json(tfl._url(f"/Line/{line}/Route/Sequence/{direction}"), max_age_s=TUBE_MAX_AGE_DAYS * 86400)
+            if not isinstance(seq, dict) or "orderedLineRoutes" not in seq:
+                errors.append(f"{line} {direction}: no route sequence")
+                continue
+            for start in sorted({r["naptanIds"][0] for r in seq["orderedLineRoutes"] if r.get("naptanIds")}):
+                body, meta = get_json(tfl._url(f"/Line/{line}/Timetable/{start}", {"direction": direction}),
+                                      max_age_s=TUBE_MAX_AGE_DAYS * 86400, timeout=30)
+                tt_ = body.get("timetable") if isinstance(body, dict) else None
+                if not tt_:
+                    errors.append(f"{line} {direction} from {start}: no timetable")
+                    continue
+                for route in tt_.get("routes", []):
+                    intervals = {int(si["id"]): [(start, 0.0)] + [(iv["stopId"], float(iv["timeToArrival"]))
+                                                                   for iv in si["intervals"]]
+                                 for si in route.get("stationIntervals", [])}
+                    for sch in route.get("schedules", []):
+                        keys = _day_types(sch["name"])
+                        for kj in sch.get("knownJourneys", []):
+                            pat = intervals.get(int(kj["intervalId"]))
+                            if pat:
+                                patterns.append((line, mode, direction, sch["name"], tuple(sorted(keys)),
+                                                 int(kj["hour"]) * 60 + int(kj["minute"]), pat))
+    meta = {"format": FORMAT, "built_at": retrieved, "journeys": len(patterns), "lines": list(TUBE_LINES),
+            "errors": errors, "source": "TfL Unified API Line/{id}/Timetable"}
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_suffix(".tmp")
+    with open(tmp, "wb") as fh:
+        pickle.dump({"meta": meta, "journeys": patterns}, fh, protocol=pickle.HIGHEST_PROTOCOL)
+    tmp.replace(out)
+    for f in (_load_tube, covered_stations, day):
+        f.cache_clear()
+    log.info("tube timetable built: %d journeys, %d errors", len(patterns), len(errors))
+    return meta
+
+
+@lru_cache(maxsize=1)
+def _load_tube() -> dict | None:
+    if not TUBE_STORE.exists():
+        return None
+    with open(TUBE_STORE, "rb") as fh:
+        data = pickle.load(fh)
+    return data if data["meta"].get("format") == FORMAT else None
+
+
+def tube_stale() -> bool:
+    data = _load_tube()
+    if not data:
+        return True
+    age = datetime.now(timezone.utc) - datetime.fromisoformat(data["meta"]["built_at"])
+    return age > timedelta(days=TUBE_MAX_AGE_DAYS)
+
+
+def _tube_trips(d: date, shift: float) -> list["Trip"]:
+    data = _load_tube()
+    if not data:
+        return []
+    hols, _ = bank_holidays()
+    if d in hols:
+        names = {j[3] for j in data["journeys"] if "hol" in j[4]}
+        want = (lambda j: "hol" in j[4]) if names else (lambda j: "6" in j[4])
+    else:
+        wd = str(d.weekday())
+        want = lambda j: wd in j[4]
+    built = data["meta"]["built_at"][:10]
+    out = []
+    for line, mode, direction, sched, _, dep, pat in data["journeys"]:
+        if not want((line, mode, direction, sched, _)):
+            continue
+        times = [dep + off + shift for _, off in pat]
+        uid = f"tfl:{line}:{pat[0][0]}:{dep}:{pat[-1][0]}"
+        out.append(Trip(uid, "P", mode, line, None, [st for st, _ in pat], times, list(times), [True] * len(pat),
+                        [None] * len(pat), (built, sched)))
+    return out
 
 
 # ----------------------------------------------------------- one day
@@ -356,6 +475,8 @@ def day(d: date) -> Day | None:
             estimated_from = use
         trips = [_trip(s, 0) for s in _resolve(use)]
         trips += [t for s in _resolve(use - timedelta(days=1)) if (t := _trip(s, -1440)) and max(t.dep) >= 0]
+        trips += _tube_trips(d, 0)
+        trips += [t for t in _tube_trips(d - timedelta(days=1), -1440) if max(t.dep) >= 0]
         by_stop: dict[str, list] = {}
         for i, t in enumerate(trips):
             for p, sid in enumerate(t.stops):
@@ -476,9 +597,29 @@ def find_journeys(dy: Day, ready: dict[str, float], dests: set[str], boardable, 
     return out
 
 
+@lru_cache(maxsize=1)
+def covered_stations() -> frozenset[str]:
+    """Stations the local timetable answers for: every National Rail station when the
+    schedule store is loaded, and every stop of the Tube and DLR lines fetched."""
+    out = set()
+    if _load() is not None:
+        out |= {"910G"}  # prefix marker, see covers()
+    tube = _load_tube()
+    if tube:
+        out |= {st for j in tube["journeys"] for st, _ in j[6]}
+    return frozenset(out)
+
+
+def covers(stop_id: str) -> bool:
+    c = covered_stations()
+    return stop_id in c or ("910G" in c and stop_id.startswith("910G"))
+
+
 def warm() -> None:
     """Load the store and resolve today and tomorrow (server start)."""
     try:
+        if tube_stale():
+            build_tube()
         today = datetime.now(LONDON).date()
         for d in (today, today + timedelta(days=1)):
             day(d)

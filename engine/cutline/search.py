@@ -304,9 +304,10 @@ class Planner:
     def _trains(c: Candidate) -> tuple | None:
         """The trains ridden, when the source names them (local timetable)."""
         ls = [l for l in c.legs if isinstance(l, TransitLeg)]
-        if not ls or any(l.service_ref is None for l in ls):
+        keys = [l.service_ref or l.provenance.detail.get("trip_key") for l in ls]
+        if not ls or None in keys:
             return None
-        return tuple((l.service_ref, l.depart.date()) for l in ls)
+        return tuple((k, l.depart.date()) for k, l in zip(keys, ls))
 
     def _group(self, cands: list[Candidate]) -> list[Candidate]:
         """One card per route; other departures become ``alternatives``. Boarding or
@@ -347,15 +348,14 @@ class Planner:
 
         run = PlanRun(o, d, t0, bike, base, [], stats)
         self._ingest_local(run, origins, dests)
-        local = timetable_stations() if run.stats.get("local_journeys") is not None and self.p.local_timetable \
-            and timetable.day(t0.astimezone(LONDON).date()) is not None else set()
+        local = self.p.local_timetable and timetable.day(t0.astimezone(LONDON).date()) is not None
 
         pairs = []
         for fo, lo in origins:
             for fd, ld in dests:
                 if fo["stop"].id == fd["stop"].id:
                     continue
-                if fo["stop"].id in local and fd["stop"].id in local:
+                if local and timetable.covers(fo["stop"].id) and timetable.covers(fd["stop"].id):
                     continue  # answered from the local timetable
                 cyc = (lo.duration_s + ld.duration_s) / 60
                 rail_lb = _crow_km((fo["stop"].lat, fo["stop"].lon), (fd["stop"].lat, fd["stop"].lon)) / self.p.rail_kmh_lower_bound * 60
@@ -435,7 +435,7 @@ class Planner:
         """Trains from one station to another: the local timetable when it covers both
         stations, otherwise TfL. Every train is listed; the rules are applied per leg."""
         dy = timetable.day(ready.astimezone(LONDON).date()) if self.p.local_timetable else None
-        if dy is None or not {board_id, alight_id} <= timetable_stations():
+        if dy is None or not (timetable.covers(board_id) and timetable.covers(alight_id)):
             return self._journeys(board_id, alight_id, ready)
         midnight = datetime.combine(dy.date, dtime(0), LONDON)
         found = timetable.find_journeys(dy, {board_id: _wall_min(ready, dy.date)}, {alight_id}, lambda t, s: True,
@@ -461,7 +461,7 @@ class Planner:
         ready, o_leg = {}, {}
         for f, l in origins:
             sid = f["stop"].id
-            if sid not in timetable_stations():
+            if not timetable.covers(sid):
                 continue
             t = run.t0 + timedelta(seconds=l.duration_s, minutes=self.p.entry_min)
             if not_before and t < not_before:
@@ -469,7 +469,7 @@ class Planner:
             r = _wall_min(t, dy.date)
             if sid not in ready or r < ready[sid]:
                 ready[sid], o_leg[sid] = r, l
-        d_leg = {f["stop"].id: l for f, l in dests if f["stop"].id in timetable_stations()}
+        d_leg = {f["stop"].id: l for f, l in dests if timetable.covers(f["stop"].id)}
         if not ready or not d_leg:
             return []
         perm: dict = {}
@@ -646,16 +646,10 @@ def _stops() -> dict[str, Stop]:
 
 
 @functools.lru_cache(maxsize=1)
-def timetable_stations() -> frozenset[str]:
-    """Stations the local timetable answers for (National Rail ids); Tube and DLR stations are not."""
-    return frozenset(i for i in _stops() if i.startswith("910G"))
-
-
-@functools.lru_cache(maxsize=1)
 def _neighbour_index() -> dict[str, list[tuple[str, float]]]:
     """Changes with a bike: 5 min on the same station, or to a separate station record
-    within 350 m (Whitechapel Overground and Elizabeth line), plus walking time."""
-    st = [s for i, s in _stops().items() if i.startswith("910G")]
+    within 350 m (Whitechapel Overground, Elizabeth line and Underground), plus walking time."""
+    st = list(_stops().values())
     grid: dict[tuple[int, int], list[Stop]] = {}
     for s in st:
         grid.setdefault((int(s.lat * 200), int(s.lon * 120)), []).append(s)
@@ -704,10 +698,17 @@ def _local_leg(dy, h, midnight: datetime, stops: dict[str, Stop], meta: dict) ->
     t = dy.trips[h.trip]
     calls = [(sid, _at(midnight, a), _at(midnight, d), c) for sid, a, d, c in zip(t.stops, t.arr, t.dep, t.is_call)]
     ride = [stops[t.stops[k]] for k in range(h.board, h.alight + 1) if t.is_call[k] and t.stops[k] in stops]
+    tube = t.uid.startswith("tfl:")
     last_call = next(t.stops[k] for k in range(len(t.stops) - 1, -1, -1) if t.is_call[k])
-    detail = {"train_uid": t.uid, "stp_indicator": t.stp, "headcode": t.headcode, "schedule_valid": list(t.valid),
-              "cif_sequence": meta.get("sequence"), "extract": meta.get("extract_timestamp"),
-              "platform": t.platform[h.board], "board_naptan": ride[0].id, "alight_naptan": ride[-1].id}
+    if tube:
+        source, retrieved = "tfl-timetable", (meta.get("tube") or {}).get("built_at", "")
+        detail = {"line": t.line, "schedule": t.valid[1], "typical_timetable": True, "trip_key": t.uid,
+                  "board_naptan": ride[0].id, "alight_naptan": ride[-1].id}
+    else:
+        source, retrieved = "nr-schedule", meta.get("extract_timestamp", "")
+        detail = {"train_uid": t.uid, "stp_indicator": t.stp, "headcode": t.headcode, "schedule_valid": list(t.valid),
+                  "cif_sequence": meta.get("sequence"), "extract": meta.get("extract_timestamp"),
+                  "platform": t.platform[h.board], "board_naptan": ride[0].id, "alight_naptan": ride[-1].id}
     if dy.estimated_from:
         detail["estimated_from"] = dy.estimated_from.isoformat()
     return TransitLeg(
@@ -715,5 +716,5 @@ def _local_leg(dy, h, midnight: datetime, stops: dict[str, Stop], meta: dict) ->
         direction=_short_name(stops[last_call].name) if last_call in stops else "",
         board=ride[0], alight=ride[-1], stops=ride,
         depart=_at(midnight, t.dep[h.board]), arrive=_at(midnight, t.arr[h.alight]),
-        service_ref=t.uid, provenance=Provenance("nr-schedule", meta.get("extract_timestamp", ""), detail),
+        service_ref=None if tube else t.uid, provenance=Provenance(source, retrieved, detail),
         estimated=dy.estimated_from is not None, calls=calls)
