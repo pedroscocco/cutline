@@ -60,8 +60,13 @@ Phase 5 backlog, in rough priority order:
 1. Standalone Android build: switch the map to MapLibre with free OSM vector
    tiles (or add a Google Maps Android key) and build an APK, so the phone no
    longer needs Metro/Expo Go.
-2. National Rail schedule adapter once Rail Data Marketplace credentials
-   arrive (replaces estimates and resolves Thameslink anchor times).
+2. National Rail schedule adapter (replaces estimates and resolves Thameslink
+   anchor times). Rail Data Marketplace access arrived 2026-11-14: the owner is
+   subscribed to NWR Schedule, NWR CORPUS (file products: daily CIF/JSON
+   downloads, or automatic push to a cloud bucket or SFTP; no API key) and
+   NationalRail Knowledgebase Stations (API, `x-apikey` header,
+   `RDM_KB_STATIONS_KEY` in `engine/.env.local`). The site needs two-factor
+   sign-in, so scheduled downloads need a push destination; choose one first.
 3. Speed up far-future plans: detect the planner horizon once per search
    instead of per station pair.
 4. A share action for a route.
