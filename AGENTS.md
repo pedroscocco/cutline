@@ -68,8 +68,12 @@ Phase 5 backlog, in rough priority order:
    downloads, or automatic push to a cloud bucket or SFTP; no API key) and
    NationalRail Knowledgebase Stations (API, `x-apikey` header,
    `RDM_KB_STATIONS_KEY` in `engine/.env.local`). The site needs two-factor
-   sign-in. Its login is in 1Password as `Raildata`; once its one-time-password
-   key is added there, a script can download the files without a push destination.
+   sign-in; the agent can sign in alone (`scripts/secret Raildata/password` and
+   `Raildata/one-time-password`, ADR 0009). The site's Download button asks
+   `/ContractManagementService/cloudstore/generate/signedurl/download` for a
+   30-minute Google Cloud link. That is the portal's own undocumented API: fine for
+   development downloads, not for a production schedule. First samples (2026-11-14)
+   are in `engine/.cache/rdm/` (full JSON schedule, CORPUS XML).
 3. Speed up far-future plans: detect the planner horizon once per search
    instead of per station pair.
 4. A share action for a route.
