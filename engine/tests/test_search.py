@@ -43,6 +43,8 @@ def fake(monkeypatch):
     monkeypatch.setattr(search.tfl, "stations_near", stations_near)
     monkeypatch.setattr(search.tfl, "rail_journeys", rail_journeys)
     monkeypatch.setattr(search.timetable, "day", lambda d: None)  # TfL path; the local timetable has its own tests
+    monkeypatch.setattr(search.tfl, "planned_status", lambda *a, **k: state.get("planned", {}))
+    monkeypatch.setattr(search.tfl, "arrivals", lambda sid: (state.get("arrivals", []), {"retrieved_at": "now"}))
     return state
 
 
@@ -232,3 +234,35 @@ def test_a_direct_train_is_asked_about_even_when_closer_stations_fill_the_budget
     run = Planner().prepare(O, D, T0)
     asked = {(fo["stop"].id, fd["stop"].id) for _, _, fo, _, fd, _ in run.chosen}
     assert ("910GHGHI", "910GHACKNYC") in asked
+
+
+def test_planned_part_closure_drops_a_leg_inside_it_and_warns_otherwise(fake):
+    from cutline.search import _closes
+    l = leg("overground", "mildmay", MILDMAY, "11:10", "11:17")
+    st = lambda r: {"severity": 5, "status": "Part Closure", "reason": r}
+    assert _closes(st("MILDMAY: Saturday, no service between Canonbury and Hackney Central."), l)
+    assert _closes(st("No service between Dalston Kingsland and Stratford."), l)  # passes a boundary
+    assert not _closes(st("No service between Hackney Central and Stratford."), l)  # the leg ends at the boundary
+    assert not _closes(st("No service between Willesden Junction and Richmond."), l)
+    assert _closes({"severity": 4, "status": "Planned Closure", "reason": "Line closed."}, l)
+    assert not _closes({"severity": 0, "status": "Special Service", "reason": "Strike between A and B"}, l)
+
+
+def test_a_planned_closure_moves_an_option_to_not_possible(fake):
+    fake["journeys"] = lambda t: [_j(leg("overground", "mildmay", MILDMAY, "11:10", "11:17", day="2027-02-03"))]
+    fake["planned"] = {"mildmay": [{"severity": 4, "status": "Planned Closure", "reason": "No Mildmay line service.",
+                                    "periods": []}]}
+    r = Planner().plan(O, D, datetime(2027, 2, 3, 11, 0, tzinfo=LONDON))
+    assert not r.hybrids and r.blocked and "Planned Closure" in r.blocked[0].rejected_reasons[-1]
+
+
+def test_live_prediction_matches_the_train_and_flags_a_delay(fake):
+    from cutline.search import _match_prediction
+    l = leg("overground", "mildmay", MILDMAY, "11:10", "11:17")
+    l.calls = [(s.id, l.depart, l.depart, True) for s in l.stops]
+    utc = lambda hm: f"2026-11-04T{hm}:00Z"  # November: London is on UTC
+    preds = [{"lineId": "mildmay", "destinationNaptanId": "910GRICHMND", "expectedArrival": utc("11:11")},  # wrong way
+             {"lineId": "windrush", "destinationNaptanId": "910GHACKNYC", "expectedArrival": utc("11:10")},
+             {"lineId": "mildmay", "destinationNaptanId": "910GHACKNYC", "expectedArrival": utc("11:14")},
+             {"lineId": "mildmay", "destinationNaptanId": "910GHACKNYC", "expectedArrival": utc("11:40")}]
+    assert _match_prediction(l, preds)["expectedArrival"] == utc("11:14")

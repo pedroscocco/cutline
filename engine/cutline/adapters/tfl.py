@@ -254,6 +254,32 @@ def line_status(line_ids: list[str]) -> dict[str, dict]:
     return out
 
 
+def planned_status(line_ids: list[str], start: datetime, end: datetime) -> dict[str, list[dict]]:
+    """Statuses TfL has announced for a future period per line (planned closures, part
+    closures, strikes). Layer 2 for lines planned from a typical timetable. 30 min cache."""
+    ids = sorted({i for i in line_ids if i and i != "?"})
+    if not ids:
+        return {}
+    f = lambda t: t.astimezone(LONDON).strftime("%Y-%m-%dT%H:%M")
+    body, meta = get_json(_url(f"/Line/{','.join(ids)}/Status/{f(start)}/to/{f(end)}"), max_age_s=1800)
+    out: dict[str, list[dict]] = {}
+    for line in body if isinstance(body, list) else []:
+        for st in line.get("lineStatuses") or []:
+            if st.get("statusSeverity", 10) == 10:
+                continue
+            out.setdefault(line["id"], []).append({
+                "severity": st.get("statusSeverity"), "status": st.get("statusSeverityDescription"),
+                "reason": st.get("reason"), "retrieved_at": meta["retrieved_at"],
+                "periods": [(v.get("fromDate"), v.get("toDate")) for v in st.get("validityPeriods") or []]})
+    return out
+
+
+def arrivals(stop_id: str) -> tuple[list[dict], dict]:
+    """Live predictions at a station (Tube, DLR, Overground, Elizabeth line). 30 s cache."""
+    body, meta = get_json(_url(f"/StopPoint/{stop_id}/Arrivals"), max_age_s=30, timeout=8)
+    return (body if isinstance(body, list) else []), meta
+
+
 FACILITY_KEYS = {"Lifts": "lifts", "Escalators": "escalators", "Gates": "gates", "Bridge": "bridge",
                  "Boarding Ramps": "boarding_ramps", "Ticket Halls": "ticket_halls"}
 

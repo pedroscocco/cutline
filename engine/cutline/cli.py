@@ -10,7 +10,7 @@
     uv run cutline plan --from 51.5560,-0.1176 --to 51.5450,-0.0553 --at 2026-11-04T11:00
     uv run cutline scenarios                        # run scenarios.json, write results/
     uv run cutline bench --out NAME                 # routing benchmark (benchmarks/trips.json)
-    uv run cutline timetable build                  # local rail timetable from the newest NWR Schedule extract
+    uv run cutline timetable build                  # local timetable: newest NWR Schedule extract + TfL Tube/DLR
 """
 
 from __future__ import annotations
@@ -119,6 +119,7 @@ def main(argv=None) -> None:
         from . import timetable
         if a.action == "build":
             print(json.dumps(timetable.build(Path(a.source) if a.source else None), indent=1))
+            print(json.dumps(timetable.build_tube(), indent=1))
         print(json.dumps(timetable.info(), indent=1, default=str))
         return
 

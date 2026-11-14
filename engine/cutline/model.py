@@ -95,6 +95,7 @@ class TransitLeg:
     # depart, calls_here). Lets rules anchored at a station outside the rider's leg use
     # the train's real time there instead of a guess.
     calls: list[tuple[str, datetime, datetime, bool]] | None = None
+    live: dict | None = None  # layer 3: the matched live prediction for this train, when leaving soon
 
 
 @dataclass

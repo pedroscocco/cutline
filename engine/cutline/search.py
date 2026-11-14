@@ -534,6 +534,46 @@ class Planner:
                         later.append(c)
                         break
         run.later = sorted(later, key=lambda c: c.arrive)[:1]
+        self._apply_planned(run)
+
+    # ------------------------------------------------------- layer 2: planned changes
+    def _apply_planned(self, run: "PlanRun") -> None:
+        """TfL's announced closures for the travel date, for legs planned from a typical
+        timetable (Tube, DLR) or from TfL. National Rail, Overground and Elizabeth line
+        planned works are already in the day's timetable, so for those it only warns.
+        A leg inside a closed section is dropped; anything less is a warning."""
+        if abs(_mins(run.t0 - datetime.now(LONDON))) <= self.p.live_window_min:
+            return  # near-term plans get today's live status instead
+        legs = [l for c in run.options for l in c.legs if isinstance(l, TransitLeg)]
+        if not legs:
+            return
+        try:
+            st = tfl.planned_status([l.line_id for l in legs], run.t0, run.t0 + timedelta(hours=3))
+        except Exception as e:  # noqa: BLE001  an overlay; never fail the plan for it
+            run.stats["planned_error"] = str(e)
+            return
+        run.stats["planned_checked"] = True
+        if not st:
+            return
+        keep = []
+        for c in run.options:
+            closed = None
+            for l in (x for x in c.legs if isinstance(x, TransitLeg)):
+                for s_ in st.get(l.line_id, []):
+                    from_timetable = l.provenance.source == "nr-schedule"
+                    if not from_timetable and _closes(s_, l):
+                        closed = f"{l.line_name}: {s_['status']} - {s_['reason'] or ''}".strip(" -")
+                    else:
+                        msg = f"{l.line_name} {s_['status'].lower()} that day" + (f": {s_['reason']}" if s_.get("reason") else "")
+                        if msg not in c.warnings:
+                            c.warnings.append(msg)
+            if closed:
+                c.rejected_reasons.append(closed)
+                c.decision = Decision.NOT_ALLOWED  # no train runs: shown under not possible with the reason
+                run.blocked.append(c)
+            else:
+                keep.append(c)
+        run.options[:] = keep
 
     def snapshot(self, run: "PlanRun", final: bool = False) -> SearchResult:
         """The best view of the plan so far. Safe to call repeatedly."""
@@ -551,6 +591,7 @@ class Planner:
             self._score(c)
         if final:
             self._attach_live(options, run.t0, stats)
+            self._attach_live_trains(options[:3], stats)
         stats["day_type"] = day_label(run.t0)
         stats["cycle_time_factor"] = self.p.cycle_time_factor
         stats["preference"] = self.p.preference
@@ -592,6 +633,52 @@ class Planner:
     def _window_end(self, c: Candidate) -> datetime | None:
         legs = [l for l in c.legs if isinstance(l, TransitLeg)]
         return self._next_window_end([c], legs[0].board.id) if legs else None
+
+    # ------------------------------------------------------- layer 3: live trains
+    def _attach_live_trains(self, options: list[Candidate], stats: dict, horizon_min: float = 60) -> None:
+        """For the top options leaving soon, match each train to TfL's live prediction at
+        its boarding station (Tube, DLR, Overground, Elizabeth line; National Rail lines
+        have no free live feed yet). Adds the expected time and warns about delays,
+        missing predictions and changes the delay makes too tight."""
+        now = datetime.now(LONDON)
+        live_modes = {"tube", "dlr", "overground", "elizabeth-line"}
+        for c in options:
+            trains = [l for l in c.legs if isinstance(l, TransitLeg)]
+            if not trains or not (0 <= _mins(trains[0].depart - now) <= horizon_min):
+                continue
+            matched = 0
+            for i, l in enumerate(trains):
+                if l.mode not in live_modes or _mins(l.depart - now) > horizon_min:
+                    continue
+                try:
+                    preds, meta = tfl.arrivals(l.board.id)
+                except Exception as e:  # noqa: BLE001
+                    stats["live_trains_error"] = str(e)
+                    return
+                p = _match_prediction(l, preds)
+                if p is None:
+                    if _mins(l.depart - now) <= 20:
+                        msg = f"{l.line_name} {_fmt(l.depart)}: no live prediction yet at {_short_name(l.board.name)}"
+                        if msg not in c.warnings:
+                            c.warnings.append(msg)
+                    continue
+                expected = datetime.fromisoformat(p["expectedArrival"].replace("Z", "+00:00")).astimezone(LONDON)
+                late = round(_mins(expected - l.depart))
+                l.live = {"expected": expected.isoformat(timespec="minutes"), "late_min": late,
+                          "platform": p.get("platformName"), "destination": p.get("destinationName"),
+                          "source": "TfL arrivals", "retrieved_at": meta.get("retrieved_at")}
+                matched += 1
+                if late >= 3:
+                    msg = f"{l.line_name} {_fmt(l.depart)} running about {late} min late (live)"
+                    if msg not in c.warnings:
+                        c.warnings.append(msg)
+                if i + 1 < len(trains) and _mins(trains[i + 1].depart - (l.arrive + timedelta(minutes=max(late, 0)))) < 4:
+                    msg = f"Change at {_short_name(l.alight.name)} is tight with the live delay"
+                    if msg not in c.warnings:
+                        c.warnings.append(msg)
+            if matched:
+                c.confidence = "live"
+                stats["live_trains"] = stats.get("live_trains", 0) + matched
 
     def _next_window_end(self, rejected: list[Candidate], board_id: str) -> datetime | None:
         rules = {r["id"]: r for r in load_rules()["rules"]}
@@ -637,6 +724,64 @@ def timetable_info() -> dict:
         return {"summary": "TfL Journey Planner, one call per station pair (no local timetable)"}
     return {"summary": i["summary"] + "; Tube and DLR from TfL Journey Planner per station pair",
             "national_rail": {k: i[k] for k in ("source_file", "sequence", "extract_timestamp", "built_at", "covers")}}
+
+
+# ---------------------------------------------------------- overlays
+def _closes(status: dict, leg: TransitLeg) -> bool:
+    """Whether an announced status closes this leg: a whole-line closure or suspension,
+    or a part closure "between A and B" that the leg rides through or ends inside."""
+    import re
+    sev = status.get("severity")
+    if sev in (1, 2, 4):  # closed, suspended, planned closure
+        return True
+    if sev not in (3, 5):  # part suspended, part closure
+        return False
+    names = [_norm_station(s.name) for s in leg.stops]
+    for a, b in re.findall(r"between ([A-Z][\w .&'()-]+?) and ([A-Z][\w .&'()-]+?)(?:[.,;]| stations| -|$)",
+                           status.get("reason") or ""):
+        a, b = _norm_station(a), _norm_station(b)
+        ia = next((i for i, n in enumerate(names) if n == a), None)
+        ib = next((i for i, n in enumerate(names) if n == b), None)
+        if ia is not None and ib is not None:
+            return True  # the leg runs through the closed section
+        one = ia if ia is not None else ib
+        if one is not None and 0 < one < len(names) - 1:
+            return True  # the leg passes a closure boundary, so part of it is closed
+    return False
+
+
+def _norm_station(name: str) -> str:
+    import re
+    n = name.lower().replace("&", "and").replace("st.", "st")
+    n = re.sub(r"\b(rail|underground|dlr|station|london)\b", " ", n)
+    return re.sub(r"[^a-z0-9]+", " ", n).strip()
+
+
+def _match_prediction(l: TransitLeg, preds: list[dict]) -> dict | None:
+    """The live prediction for this train: same line, heading to a stop the train
+    still calls at, expected closest to the timetable (-5 to +20 min)."""
+    onward = None
+    if l.calls:
+        ids = [c[0] for c in l.calls]
+        if l.board.id in ids:
+            onward = set(ids[ids.index(l.board.id) + 1:])
+    best, best_gap = None, None
+    for p in preds:
+        if p.get("lineId") != l.line_id:
+            continue
+        dest = p.get("destinationNaptanId")
+        if onward is not None and dest and dest not in onward:
+            continue
+        if onward is None and dest == l.board.id:
+            continue
+        try:
+            exp = datetime.fromisoformat(p["expectedArrival"].replace("Z", "+00:00"))
+        except (KeyError, ValueError):
+            continue
+        gap = _mins(exp - l.depart)
+        if -5 <= gap <= 20 and (best_gap is None or abs(gap) < abs(best_gap)):
+            best, best_gap = p, gap
+    return best
 
 
 # ------------------------------------------------------------- local legs

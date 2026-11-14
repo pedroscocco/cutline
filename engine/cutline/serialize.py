@@ -69,7 +69,7 @@ def leg_json(l, facilities: dict) -> dict | None:
                 "colour": LINE_COLOURS.get(l.line_id, "#1C3F94"), "direction": l.direction,
                 "from": l.board.name, "from_id": l.board.id, "to": l.alight.name, "to_id": l.alight.id,
                 "depart": iso(l.depart), "arrive": iso(l.arrive), "stops": len(l.stops) - 1,
-                "estimated": l.estimated, "disrupted": l.disrupted,
+                "estimated": l.estimated, "disrupted": l.disrupted, "live": l.live,
                 "polyline": decimate(l.geometry) or [[s.lat, s.lon] for s in l.stops],
                 "timetable_source": {"source": l.provenance.source, "retrieved_at": l.provenance.retrieved_at,
                                      "estimated_from": l.provenance.detail.get("estimated_from")}}

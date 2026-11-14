@@ -9,7 +9,7 @@ from pydantic import Field
 from ..adapters import places
 from ..calendar import LONDON
 from ..model import BikeClass
-from ..search import PREFERENCES, Planner, SearchParams, SearchResult
+from ..search import PREFERENCES, Planner, SearchParams, SearchResult, timetable_info
 from ..serialize import facilities_for, iso, option_brief, option_json
 from . import jobs
 from .common import Bike, Location, Pace, Preference, When, parse_when, resolve_location
@@ -48,6 +48,8 @@ def _meta(r: SearchResult) -> dict:
             "elapsed_s": r.stats.get("elapsed_s"), "timetable_calls": r.stats.get("timetable_calls"),
             "estimated_pairs": r.stats.get("estimated_pairs"), "timetable_errors": r.stats.get("timetable_errors", []),
             "hidden_by_cycle_cap": r.stats.get("hidden_by_cycle_cap", 0), "rule_pack": load_rules()["version"],
+            "local_journeys": r.stats.get("local_journeys"), "live_trains": r.stats.get("live_trains", 0),
+            "timetable": (timetable_info().get("national_rail") or {}).get("extract_timestamp"),
             "notes": ["Station facility data is informational: lifts or step-free access do not mean bikes are allowed.",
                       "Bike permission does not guarantee space on the train."]}
 
