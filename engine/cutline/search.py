@@ -504,3 +504,8 @@ def compare_with_tfl(o, d, t0, bike: BikeClass = BikeClass.CONVENTIONAL) -> dict
             "cutline_reasons": [e.summary for e in evals if not e.decision.recommendable] + [i.summary for i in ics],
         })
     return {"journeys": rows, "source": meta, "elapsed_s": round(_time.monotonic() - t_start, 2)}
+
+
+def timetable_info() -> dict:
+    """Which timetable sources plans use, for reports and the benchmark."""
+    return {"summary": "TfL Journey Planner, one call per station pair"}

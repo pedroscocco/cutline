@@ -1,0 +1,63 @@
+{
+  "notes": "Routing benchmark. Every miss a rider reports becomes a trip here. A trip names a weekday and a time, not a date: the runner plans the next such day, so the trip never expires. 'expect' lists routes that should be offered (within the top N for the trip's preference). 'forbid' lists lines that must never be offered (the bike rules rule them out). Station ids are NaPTAN; a list means any of them. Run: uv run cutline bench.",
+  "places": {
+    "stepney": {"label": "Stepney Green, E1", "at": [51.5216, -0.0466]},
+    "home": {"label": "Home, Holloway Road N7", "at": [51.5527, -0.1126]},
+    "holloway": {"label": "Holloway (Nag's Head)", "at": [51.5560, -0.1176]},
+    "hackney": {"label": "Hackney (Mare Street)", "at": [51.5450, -0.0553]},
+    "stratford": {"label": "Stratford (Westfield)", "at": [51.5430, -0.0080]},
+    "richmond": {"label": "Richmond (town centre)", "at": [51.4613, -0.3037]},
+    "hernehill": {"label": "Herne Hill", "at": [51.4533, -0.1020]},
+    "millhill": {"label": "Mill Hill Broadway", "at": [51.6131, -0.2490]},
+    "city": {"label": "City (Liverpool Street)", "at": [51.5180, -0.0810]},
+    "walthamstow": {"label": "Walthamstow Central", "at": [51.5830, -0.0200]}
+  },
+  "trips": [
+    {
+      "id": "stepney-home", "from": "stepney", "to": "home", "weekday": "thu", "time": "21:28",
+      "preference": "balanced", "seen": "2026-11-12",
+      "source": "Owner report: Citymapper's Trains tab showed Windrush Whitechapel to Highbury & Islington (15 min walk there, so about 4 min by bike); Cutline did not offer it.",
+      "expect": [{"route": [{"line": "windrush", "board": "910GWCHAPEL", "alight": ["910GHGHI", "910GCNNB"]}], "within": 2}]
+    },
+    {
+      "id": "holloway-hackney-offpeak", "from": "holloway", "to": "hackney", "weekday": "wed", "time": "11:00",
+      "preference": "balanced", "source": "Spike scenario H1, the motivating journey.",
+      "expect": [{"route": [{"line": "mildmay", "board": "910GHGHI", "alight": ["910GHACKNYC", "910GHAKNYNM"]}], "within": 2}]
+    },
+    {
+      "id": "holloway-hackney-peak", "from": "holloway", "to": "hackney", "weekday": "wed", "time": "08:15",
+      "preference": "least_cycling", "source": "Spike scenario H2: the Overground peak ban covers the whole ride.",
+      "forbid": [{"line": "mildmay"}]
+    },
+    {
+      "id": "holloway-stratford", "from": "holloway", "to": "stratford", "weekday": "wed", "time": "11:00",
+      "preference": "least_cycling", "source": "Spike scenario S1.",
+      "expect": [{"route": [{"line": "mildmay", "board": ["910GHGHI", "910GCNNB"], "alight": "910GSTFD"}], "within": 2}]
+    },
+    {
+      "id": "holloway-richmond-saturday", "from": "holloway", "to": "richmond", "weekday": "sat", "time": "10:00",
+      "preference": "least_cycling", "source": "Spike scenario R1: one Mildmay train across London.",
+      "expect": [{"route": [{"line": "mildmay", "board": ["910GHGHI", "910GCLDNNRB", "910GCMDNRD"], "alight": "910GRICHMND"}], "within": 3}]
+    },
+    {
+      "id": "holloway-hernehill", "from": "holloway", "to": "hernehill", "weekday": "wed", "time": "11:00",
+      "preference": "least_cycling", "source": "Spike scenario T1: Thameslink through central London.",
+      "expect": [{"route": [{"line": "thameslink", "board": ["910GKNTSHTN", "910GSTPXBOX", "910GFRNDNLT"], "alight": "910GHERNEH"}], "within": 3}]
+    },
+    {
+      "id": "holloway-millhill-evening-peak", "from": "holloway", "to": "millhill", "weekday": "wed", "time": "17:30",
+      "preference": "least_cycling", "source": "Spike scenario M1: outbound Thameslink trains leave central London inside 16:00-19:00.",
+      "forbid": [{"line": "thameslink", "board": ["910GKNTSHTN", "910GWHMPSTM", "910GSTPXBOX"]}]
+    },
+    {
+      "id": "city-walthamstow-counterpeak", "from": "city", "to": "walthamstow", "weekday": "wed", "time": "08:00",
+      "preference": "least_cycling", "source": "Spike scenario W1: Weaver out of Liverpool Street is allowed in the morning peak.",
+      "expect": [{"route": [{"line": "weaver", "board": "910GLIVST", "alight": "910GWLTWCEN"}], "within": 2}]
+    },
+    {
+      "id": "walthamstow-city-peak", "from": "walthamstow", "to": "city", "weekday": "wed", "time": "08:00",
+      "preference": "least_cycling", "source": "Spike scenario W2: Weaver into Liverpool Street is not allowed in the morning peak.",
+      "forbid": [{"line": "weaver"}]
+    }
+  ]
+}

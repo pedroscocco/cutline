@@ -9,6 +9,7 @@
     uv run cutline mcp                              # MCP over stdio (local agents)
     uv run cutline plan --from 51.5560,-0.1176 --to 51.5450,-0.0553 --at 2026-11-04T11:00
     uv run cutline scenarios                        # run scenarios.json, write results/
+    uv run cutline bench --out NAME                 # routing benchmark (benchmarks/trips.json)
 """
 
 from __future__ import annotations
@@ -94,6 +95,11 @@ def main(argv=None) -> None:
     rv = asub.add_parser("revoke")
     rv.add_argument("id_or_name")
     sub.add_parser("mcp", help="serve MCP over stdio")
+    b = sub.add_parser("bench", help="run the routing benchmark (benchmarks/trips.json)")
+    b.add_argument("--only", nargs="*")
+    b.add_argument("--after", help="plan each trip on the first matching weekday after this date")
+    b.add_argument("--offline", action="store_true", help="replay cached TfL answers only")
+    b.add_argument("--out", default=None, help="also write results/bench-<OUT>.{md,json}")
     a = ap.parse_args(argv)
 
     if a.cmd == "ops":
@@ -103,6 +109,8 @@ def main(argv=None) -> None:
     if a.cmd == "mcp":
         from .mcp_server import main_stdio
         return main_stdio()
+    if a.cmd == "bench":
+        return _bench_cli(a)
 
     if a.cmd == "plan":
         _, _, md = run_one("Ad-hoc journey", a.o, a.d, a.at, BikeClass(a.bike), not a.no_tfl, a.pace, a.prefer, a.max_cycle)
@@ -149,6 +157,22 @@ def _ops_cli(a) -> None:
         except json.JSONDecodeError:
             args[k] = v
     print(json.dumps(call_op(a.name, args), indent=1, default=str))
+
+
+def _bench_cli(a) -> None:
+    import os
+    from datetime import date
+    from . import benchmark
+    if a.offline:
+        os.environ["CUTLINE_OFFLINE"] = "1"
+    res = benchmark.run(a.only, date.fromisoformat(a.after) if a.after else None)
+    md = benchmark.render(res)
+    print(md)
+    if a.out:
+        out = ROOT / "results"
+        out.mkdir(exist_ok=True)
+        (out / f"bench-{a.out}.md").write_text(md)
+        (out / f"bench-{a.out}.json").write_text(json.dumps(res, indent=1, default=str))
 
 
 def _auth_cli(a) -> None:
