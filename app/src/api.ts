@@ -62,6 +62,8 @@ export interface TrainLeg {
   stops: number;
   estimated: boolean;
   disrupted: boolean;
+  /** Matched live prediction (TfL arrivals), when the train leaves within the hour. */
+  live?: { expected: string; late_min: number; platform?: string | null; destination?: string | null } | null;
   polyline: [number, number][];
   bike_rule?: {
     decision: string;
@@ -79,7 +81,7 @@ export interface Option {
   kind: 'cycle_only' | 'hybrid';
   title: string;
   status: Status;
-  confidence: 'routed' | 'scheduled' | 'estimated';
+  confidence: 'routed' | 'scheduled' | 'estimated' | 'live';
   leave_by: string;
   arrive: string;
   duration_min: number;

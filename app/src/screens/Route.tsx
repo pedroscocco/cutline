@@ -26,6 +26,12 @@ const facts = (l: StationLeg) => {
   return bits.length ? bits.join(', ') : null;
 };
 
+function liveText(live: NonNullable<TrainLeg['live']>) {
+  const when = live.late_min >= 2 ? `${live.late_min} min late, due ${hhmm(live.expected)}` : live.late_min <= -2 ? `due ${hhmm(live.expected)}` : 'on time';
+  const plat = live.platform && !/unknown/i.test(live.platform) ? `, ${live.platform.replace(/^Platform /, 'platform ')}` : '';
+  return `Live: ${when}${plat}.`;
+}
+
 function headline(tr: TrainLeg, o: Option) {
   const d = tr.bike_rule?.decision;
   if (d === 'allowed') return 'Bikes allowed';
@@ -146,6 +152,7 @@ export function Route({ option: o, from, to, rideApp, onBack }: { option: Option
               <Step key={i} time={hhmm(l.depart)} gut="train" colour={legible(l.colour, t.ground)}>
                 <View style={st.lt}><View style={[st.lchip, { backgroundColor: l.colour }]}><Text style={[type.label, { color: textOn(l.colour) }]}>{l.line_name}</Text></View><Text style={[type.labelL, { color: t.ink, flexShrink: 1 }]}>to {short(l.to)}</Text></View>
                 <Text style={[type.bodyS, { color: t.ink2 }]}>{l.stops} stops{l.direction ? `, towards ${short(l.direction)}` : ''}. Off at {hhmm(l.arrive)}{l.estimated ? ' (estimated)' : ''}.</Text>
+                {!!l.live && <Text style={[type.bodyS, { color: l.live.late_min >= 3 ? t.ink : t.ink2 }]}>{liveText(l.live)}</Text>}
                 <View style={st.perm}>
                   <FormSwatch form={formOf(o.status)} colour={legible(l.colour, t.ground)} ink={t.ink} />
                   <View style={{ flex: 1 }}>
