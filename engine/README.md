@@ -80,11 +80,20 @@ reproducible and fast. Delete that folder to fetch fresh data.
 | `cutline/eligibility.py` | Closed-world interval evaluator + interchange rules |
 | `cutline/calendar.py` | Restricted-day logic (gov.uk bank holidays, Europe/London) |
 | `cutline/adapters/cycle_graphhopper.py` | Cycle legs (self-hosted GraphHopper) |
-| `cutline/adapters/tfl.py` | Station index, rail timetable adapter (Journey Planner), TfL bike-planner comparator |
-| `cutline/search.py` | Station-pair orchestrator, ranking, comparator re-check |
+| `cutline/adapters/tfl.py` | Station index, backup timetable (Journey Planner), planned status, live arrivals, TfL bike-planner comparator |
+| `cutline/timetable.py` | Local timetable: Network Rail schedule + TfL Tube/DLR, day resolution, journey search ([ADR 0010](../docs/decisions/0010-local-timetable-layers.md)) |
+| `cutline/search.py` | Planner: local search over all station pairs, TfL backup pairs, ranking, planned/live overlays |
+| `cutline/benchmark.py`, `benchmarks/trips.json` | Routing benchmark of rider-reported trips (`uv run cutline bench`) |
 | `cutline/report.py` | Rider-facing explanation + audit lines |
 | `scenarios.json` | 15 London scenarios |
-| `results/` | Latest scenario output (`*.md` committed; `*.json` regenerated locally) |
+| `results/` | Latest scenario and benchmark output (`*.md` committed; `*.json` regenerated locally) |
+
+## Local timetable
+
+Put Network Rail's full schedule extract (NWR Schedule, `CIF_ALL_FULL_DAILY_toc-full.json.gz`)
+in `.cache/rdm/nwr-schedule/<date>/`, then `uv run cutline timetable build`. That also
+fetches TfL's Tube and DLR timetables, which the API server refreshes weekly. Without the
+stores, plans fall back to TfL's Journey Planner per station pair.
 
 ## Adding or changing a rule
 

@@ -77,6 +77,10 @@ evidence supports a practical MVP architecture and scope.
 [ADR 0003](decisions/0003-mvp-stack.md). Working Android app against the
 self-hosted engine; backlog in `AGENTS.md`. London scope, place search and
 progressive plans are in [ADR 0006](decisions/0006-london-search-and-progressive-plans.md).
+Trains come from a local timetable in layers (Network Rail schedule, TfL Tube
+timetables, planned closures, live arrivals), with TfL's planner as a backup
+([ADR 0010](decisions/0010-local-timetable-layers.md)). A routing benchmark of
+rider-reported trips measures engine changes (`engine/benchmarks/trips.json`).
 The cut line design is built in the app; real-device checks of its motion are open.
 
 Build a map UI, route alternatives, explanations, and time-sensitive eligibility.

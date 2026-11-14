@@ -39,8 +39,12 @@ Detailed Phase 2 evidence:
 
 Phases 1–4 are complete (spike report 2026-11-02). Phase 5 (MVP) is in
 progress. The app plans real journeys with rider preferences (least cycling,
-fastest, fewest changes, balanced), estimated times when exact timetables are
-unavailable, live line status, and per-leg bike-rule explanations with sources.
+fastest, fewest changes, balanced) and per-leg bike-rule explanations with sources.
+Trains come from a local timetable in layers: Network Rail's schedule and TfL's
+Tube timetables, planned closures for the date, and live arrivals for the top
+options leaving soon ([ADR 0010](docs/decisions/0010-local-timetable-layers.md)).
+A routing benchmark of rider-reported trips (`cd engine && uv run cutline bench`)
+measures every engine change.
 Plans show the ride-only option at once and add trains as they answer. Search and
 routing cover Greater London only ([ADR 0006](docs/decisions/0006-london-search-and-progressive-plans.md)).
 Agents can use the same capabilities through MCP (token or pairing-code auth),

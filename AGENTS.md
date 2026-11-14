@@ -62,20 +62,21 @@ Phase 5 backlog, in rough priority order:
 1. Standalone Android build: switch the map to MapLibre with free OSM vector
    tiles (or add a Google Maps Android key) and build an APK, so the phone no
    longer needs Metro/Expo Go.
-2. National Rail schedule adapter (replaces estimates and resolves Thameslink
-   anchor times). Rail Data Marketplace access arrived 2026-11-14: the owner is
-   subscribed to NWR Schedule, NWR CORPUS (file products: daily CIF/JSON
-   downloads, or automatic push to a cloud bucket or SFTP; no API key) and
-   NationalRail Knowledgebase Stations (API, `x-apikey` header,
-   `RDM_KB_STATIONS_KEY` in `engine/.env.local`). The site needs two-factor
-   sign-in; the agent can sign in alone (`scripts/secret Raildata/password` and
-   `Raildata/one-time-password`, ADR 0009). The site's Download button asks
-   `/ContractManagementService/cloudstore/generate/signedurl/download` for a
-   30-minute Google Cloud link. That is the portal's own undocumented API: fine for
-   development downloads, not for a production schedule. First samples (2026-11-14)
-   are in `engine/.cache/rdm/` (full JSON schedule, CORPUS XML).
-3. Speed up far-future plans: detect the planner horizon once per search
-   instead of per station pair.
+2. Keep the local timetable fresh ([ADR 0010](docs/decisions/0010-local-timetable-layers.md)).
+   Plans use Network Rail's schedule (NWR Schedule, Rail Data Marketplace) and TfL's
+   Tube timetables; `cutline timetable build` rebuilds them, and `timetable_status`
+   shows the extract date. The extract is downloaded by hand, or by the agent from the
+   portal (sign-in: `scripts/secret Raildata/password` and `Raildata/one-time-password`,
+   ADR 0009). The Download button asks
+   `/ContractManagementService/cloudstore/generate/signedurl/download` for a 30-minute
+   Google Cloud link. That is the portal's own undocumented API: fine for development,
+   not for production. Next: RDM push delivery plus the daily update files, and Darwin
+   for live National Rail times. Also subscribed: NWR CORPUS and NationalRail
+   Knowledgebase Stations (API, `x-apikey`, `RDM_KB_STATIONS_KEY` in `engine/.env.local`).
+3. Routing benchmark: add every trip a rider says was planned badly (`add_benchmark_trip`,
+   `benchmarks/trips.json`) and run `cutline bench` after engine changes. Citymapper's
+   Trains tab is a good source of candidate routes. It is not installed on the
+   emulator yet, because installing it needs a Google sign-in.
 4. A share action for a route.
 5. OAuth for hosted MCP connectors (claude.ai, ChatGPT): the MCP SDK
    authorization-server provider, with the pairing code as consent.
@@ -92,7 +93,7 @@ It is built in the Expo app and `DESIGN.md` records it. Finish-review captures l
 `.impeccable/review/`; real-device checks of the signature motion are still open. Earlier boards in `design/a-*` and
 `design/b-*` are evidence, not a committed identity.
 
-Engine: `cd engine && uv run pytest`. App: `cd app && npx tsc --noEmit && npx expo lint`.
+Engine: `cd engine && uv run pytest`, then `uv run cutline bench` for routing changes. App: `cd app && npx tsc --noEmit && npx expo lint`.
 Also `npm run test:lines`, and `npm run audit:motion -- <label>` for motion and loading.
 The app is served by the `com.cutline.metro` launchd service in CI mode, so restart it
 after app changes (`launchctl kickstart -k gui/$(id -u)/com.cutline.metro`) and reopen Expo Go.

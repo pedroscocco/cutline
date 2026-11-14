@@ -143,14 +143,15 @@ timetable change date, and fail closed to `unknown` when a source is more than
  | (TfL Journey Planner|         | + versioned rule pack       |
  |  rail-only, for now)|         | + calendar (gov.uk)         |
  +---------------------+         +-----------------------------+
-            ^ later: NR CIF/Darwin via RDM, OTP as generator
+            ^ since ADR 0010: local NR schedule + TfL Tube timetables;
+              TfL's planner is the backup and the comparator
 ```
 
 | Adapter | Contract | Spike implementation | Replaceable by |
 | --- | --- | --- | --- |
 | Cycle | `cycle(a,b) -> CycleLeg?`, one-to-many | Self-hosted GraphHopper 11.1, stock `bike` profile, Geofabrik Greater London extract | Valhalla, CycleStreets (comparator), tuned GH profile |
 | Stations | `stations_near(point, radius)` with modes and lines | Index built from TfL `Line/Mode/*` + `Line/{id}/StopPoints` | NaPTAN plus a curated station-access table |
-| Timetable | `rail_journeys(board, alight, t) -> [legs with calls]` or `None` on failure | TfL Journey Planner restricted to rail modes | NR CIF (planned) + Darwin (live), OTP |
+| Timetable | `find_journeys(day, ready, dests)` over the day's trains; `rail_journeys(board, alight, t)` as backup | Local: Network Rail schedule (RDM) + TfL Tube/DLR typical timetables ([ADR 0010](decisions/0010-local-timetable-layers.md)). Backup: TfL Journey Planner | Darwin (live NR), OTP |
 | Rules | `evaluate(leg, bike)`, `evaluate_interchange(a,b,bike)` | JSON pack + interval evaluator | Same contract with an RTJP cycle-policy cross-check |
 | Comparator | `tfl_bike_journeys(o,d,t)` | TfL Journey Planner `cyclePreference=TakeOnTransport` | Google/Citymapper (display only, per licence) |
 
@@ -193,9 +194,10 @@ Let *O* and *D* be stations within the access radius (London: 15–65 each).
   per TfL Journey Planner call, so 11–30 s cold and <0.2 s cached.
 - Rule evaluation is microseconds per leg.
 
-Production needs a local timetable (CIF/GTFS → RAPTOR or OTP) to get
-sub-second searches. Planner calls per user query don't scale and carry rate
-limits.
+Since [ADR 0010](decisions/0010-local-timetable-layers.md) the timetable is local:
+every nearby station pair is searched at once from the day's trains, with no
+timetable calls, in 0.1–1 s. The pair budget above now only applies to pairs the
+local timetable does not cover (none, when both stores are loaded).
 
 ## 7. Failure modes and controls
 
