@@ -48,7 +48,9 @@ specific bicycle, service, direction, stations and time.
 - Never cache a bike status that depends on the time; cache the day's windows and
   derive it.
 - Never commit secrets. The TfL and Google Maps keys live in `engine/.env.local`
-  (gitignored).
+  (gitignored). Other credentials the owner shares (logins, one-time codes) are in
+  the "cutline agent" 1Password vault: `engine/scripts/secret ITEM/FIELD`
+  ([ADR 0009](docs/decisions/0009-agent-secrets-1password.md)).
 - Add consequential technical or contractual choices as decision records.
 - Update `README.md` and `docs/plan.md` when a phase gate changes so the next
   agent can identify the current task without relying on conversation history.
@@ -66,7 +68,8 @@ Phase 5 backlog, in rough priority order:
    downloads, or automatic push to a cloud bucket or SFTP; no API key) and
    NationalRail Knowledgebase Stations (API, `x-apikey` header,
    `RDM_KB_STATIONS_KEY` in `engine/.env.local`). The site needs two-factor
-   sign-in, so scheduled downloads need a push destination; choose one first.
+   sign-in. Its login is in 1Password as `Raildata`; once its one-time-password
+   key is added there, a script can download the files without a push destination.
 3. Speed up far-future plans: detect the planner horizon once per search
    instead of per station pair.
 4. A share action for a route.
