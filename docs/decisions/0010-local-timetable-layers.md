@@ -26,7 +26,7 @@ Plan from local data in layers, getting more precise only where it pays:
 | 1. Day's timetable | Network Rail schedule extract (NWR Schedule, full JSON), for National Rail, Overground and the Elizabeth line. TfL's typical Tube and DLR timetables (`Line/{id}/Timetable`, weekly). | Every plan: all nearby station pairs at once, up to one change. Real departures, train identity, times at every station. |
 | 0. Typical timetable | The same files, using the same weekday's trains | Dates after the schedule's last full week. Legs are marked *estimated*. |
 | 2. Planned changes | NR short-term overlays and cancellations, already in the day's timetable. TfL's announced statuses for the date (`Line/{ids}/Status/{from}/to/{to}`). | Plans beyond the live window. A Tube or DLR leg inside a closed section moves to "not possible" with the reason. Other statuses are warnings. |
-| 3. Live | TfL arrivals at the boarding station | The top three options leaving within the hour, for Tube, DLR, Overground and Elizabeth line. Each train gets its expected time and platform, and warnings for a delay, a missing prediction or a tight change. National Rail lines have no free live feed yet. |
+| 3. Live | National Rail's live departure board (Darwin, Rail Data Marketplace's Live Departure Board API) for National Rail, Overground and Elizabeth line trains. TfL arrivals for the Tube and DLR, and as the fallback. | The top three options leaving within the hour. Each train gets its expected time and platform, and warnings for a delay or a tight change. A cancelled train (or one that will not stop where the rider gets off) moves the option to "not possible" with the reason. A train is reported missing only when the feed lists the same operator's other trains but not this one. |
 
 Details:
 
@@ -67,5 +67,10 @@ Details:
   delivery to a bucket or SFTP, plus the daily update files.
 - Tube and DLR timetables are typical, not date-specific. Layer 2 covers announced
   closures, but only by parsing TfL's text ("no service between A and B").
-- Live predictions cover TfL-run services only. Thameslink and Great Northern live
-  times need Darwin (a separate RDM product).
+- Live trains (added 2026-11-14): Darwin matches a train by its scheduled departure,
+  because Darwin and the schedule extract share the same timetable. Each check is one
+  call to the boarding station's board, filtered to trains calling where the rider gets
+  off. TfL's Overground predictions proved unreliable (on 14 Nov they had no real
+  Windrush trains at Highbury & Islington), so TfL's feed is used for Overground and
+  Elizabeth line trains only when Darwin is unavailable. The licence asks for
+  attribution to National Rail; the route screen credits it.

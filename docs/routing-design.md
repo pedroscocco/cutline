@@ -151,7 +151,7 @@ timetable change date, and fail closed to `unknown` when a source is more than
 | --- | --- | --- | --- |
 | Cycle | `cycle(a,b) -> CycleLeg?`, one-to-many | Self-hosted GraphHopper 11.1, stock `bike` profile, Geofabrik Greater London extract | Valhalla, CycleStreets (comparator), tuned GH profile |
 | Stations | `stations_near(point, radius)` with modes and lines | Index built from TfL `Line/Mode/*` + `Line/{id}/StopPoints` | NaPTAN plus a curated station-access table |
-| Timetable | `find_journeys(day, ready, dests)` over the day's trains; `rail_journeys(board, alight, t)` as backup | Local: Network Rail schedule (RDM) + TfL Tube/DLR typical timetables ([ADR 0010](decisions/0010-local-timetable-layers.md)). Backup: TfL Journey Planner | Darwin (live NR), OTP |
+| Timetable | `find_journeys(day, ready, dests)` over the day's trains; `rail_journeys(board, alight, t)` as backup | Local: Network Rail schedule (RDM) + TfL Tube/DLR typical timetables ([ADR 0010](decisions/0010-local-timetable-layers.md)). Backup: TfL Journey Planner | Darwin push port, OTP |
 | Rules | `evaluate(leg, bike)`, `evaluate_interchange(a,b,bike)` | JSON pack + interval evaluator | Same contract with an RTJP cycle-policy cross-check |
 | Comparator | `tfl_bike_journeys(o,d,t)` | TfL Journey Planner `cyclePreference=TakeOnTransport` | Google/Citymapper (display only, per licence) |
 
@@ -212,7 +212,7 @@ local timetable does not cover (none, when both stores are loaded).
 | Interchange forbidden while legs legal | Separate interchange rules | Elizabeth line → Tube tested |
 | Station impractical with bike | Separate `StationStep`; unsurveyed defaults | **Open:** no station access data yet |
 | Cycle time optimistic | Pace factor; benchmark | **Open:** GraphHopper is 8–19% faster than TfL's cycle estimates |
-| Live disruption or replacement bus | `disrupted` flag captured; replacement modes have no permit | **Partial:** no Darwin overlay |
+| Live disruption or replacement bus | `disrupted` flag captured; replacement modes have no permit | **Partial:** Darwin and TfL live trains for the top three options leaving within the hour; cancelled trains move to not possible |
 | Capacity treated as guarantee | `allowed_but_not_guaranteed` + penalty + wording | Implemented for National Rail operators |
 | Comparator trusted blindly | Comparator legs re-evaluated by Cutline | Implemented; TfL's planner offered PM-peak Overground legs |
 

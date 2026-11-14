@@ -26,6 +26,7 @@ from datetime import date, datetime, time as dtime, timedelta
 
 from . import timetable
 from .adapters import cycle_graphhopper as gh
+from .adapters import darwin
 from .adapters import tfl
 from .calendar import LONDON, bank_holidays, day_label
 from .eligibility import Evaluator, load_rules
@@ -591,7 +592,13 @@ class Planner:
             self._score(c)
         if final:
             self._attach_live(options, run.t0, stats)
-            self._attach_live_trains(options[:3], stats)
+            gone = self._attach_live_trains(options[:3], stats)
+            if gone:  # a cancelled train is not a choice: show it under not possible with the reason
+                for c in gone:
+                    c.decision = Decision.NOT_ALLOWED
+                options = [c for c in options if all(c is not g for g in gone)]
+                blocked = gone + blocked
+                stats["live_cancelled"] = len(gone)
         stats["day_type"] = day_label(run.t0)
         stats["cycle_time_factor"] = self.p.cycle_time_factor
         stats["preference"] = self.p.preference
@@ -635,53 +642,57 @@ class Planner:
         return self._next_window_end([c], legs[0].board.id) if legs else None
 
     # ------------------------------------------------------- layer 3: live trains
-    def _attach_live_trains(self, options: list[Candidate], stats: dict, horizon_min: float = 60) -> None:
-        """For the top options leaving soon, match each train to TfL's live prediction at
-        its boarding station (Tube, DLR, Overground, Elizabeth line; National Rail lines
-        have no free live feed yet). Adds the expected time and warns about delays,
-        missing predictions and changes the delay makes too tight."""
+    def _attach_live_trains(self, options: list[Candidate], stats: dict, horizon_min: float = 60) -> list[Candidate]:
+        """For the top options leaving soon, match each train to its live running.
+        National Rail, Overground and Elizabeth line trains use National Rail's live
+        departure board (Darwin); the Tube and DLR use TfL's arrivals. Adds the expected
+        time and platform, warns about delays and changes the delay makes too tight, and
+        returns the options whose train is cancelled."""
         now = datetime.now(LONDON)
-        live_modes = {"tube", "dlr", "overground", "elizabeth-line"}
+        cancelled: list[Candidate] = []
         for c in options:
             trains = [l for l in c.legs if isinstance(l, TransitLeg)]
             if not trains or not (0 <= _mins(trains[0].depart - now) <= horizon_min):
                 continue
             matched = 0
             for i, l in enumerate(trains):
-                if l.mode not in live_modes or _mins(l.depart - now) > horizon_min:
+                if _mins(l.depart - now) > horizon_min:
                     continue
-                try:
-                    preds, meta = tfl.arrivals(l.board.id)
-                except Exception as e:  # noqa: BLE001
-                    stats["live_trains_error"] = str(e)
-                    return
-                p = _match_prediction(l, preds)
-                if p is None:
-                    # TfL's feed is often thin for the Overground. Warn only when it predicts a
-                    # later train the same way but skips this one; otherwise just show no live line.
-                    if _skipped_by_feed(l, preds):
-                        msg = (f"{l.line_name} {_fmt(l.depart)} is missing from TfL's live times at "
-                               f"{_short_name(l.board.name)}; it may not run")
-                        if msg not in c.warnings:
-                            c.warnings.append(msg)
+                live = _live_for(l, now, stats)
+                if live is None:
                     continue
-                expected = datetime.fromisoformat(p["expectedArrival"].replace("Z", "+00:00")).astimezone(LONDON)
-                late = round(_mins(expected - l.depart))
-                l.live = {"expected": expected.isoformat(timespec="minutes"), "late_min": late,
-                          "platform": p.get("platformName"), "destination": p.get("destinationName"),
-                          "source": "TfL arrivals", "retrieved_at": meta.get("retrieved_at")}
-                matched += 1
-                if late >= 3:
-                    msg = f"{l.line_name} {_fmt(l.depart)} running about {late} min late (live)"
+                if live.get("missing"):
+                    msg = (f"{l.line_name} {_fmt(l.depart)} is missing from {live['source']} live times at "
+                           f"{_short_name(l.board.name)}; it may not run")
                     if msg not in c.warnings:
                         c.warnings.append(msg)
-                if i + 1 < len(trains) and _mins(trains[i + 1].depart - (l.arrive + timedelta(minutes=max(late, 0)))) < 4:
+                    continue
+                if live.get("cancelled"):
+                    why = live.get("reason") or ""
+                    c.rejected_reasons.append(f"{l.line_name} {_fmt(l.depart)}: cancelled" + (f". {why}" if why else ""))
+                    cancelled.append(c)
+                    break
+                l.live = live
+                matched += 1
+                late = live.get("late_min")
+                reason = f": {live['reason']}" if live.get("reason") else ""
+                if late is None:
+                    msg = f"{l.line_name} {_fmt(l.depart)} is delayed, no estimate yet (live){reason}"
+                elif late >= 3:
+                    msg = f"{l.line_name} {_fmt(l.depart)} running about {late} min late (live){reason}"
+                else:
+                    msg = None
+                if msg and msg not in c.warnings:
+                    c.warnings.append(msg)
+                if late is not None and i + 1 < len(trains) and \
+                        _mins(trains[i + 1].depart - (l.arrive + timedelta(minutes=max(late, 0)))) < 4:
                     msg = f"Change at {_short_name(l.alight.name)} is tight with the live delay"
                     if msg not in c.warnings:
                         c.warnings.append(msg)
-            if matched:
+            if matched and c not in cancelled:
                 c.confidence = "live"
                 stats["live_trains"] = stats.get("live_trains", 0) + matched
+        return cancelled
 
     def _next_window_end(self, rejected: list[Candidate], board_id: str) -> datetime | None:
         rules = {r["id"]: r for r in load_rules()["rules"]}
@@ -758,6 +769,74 @@ def _norm_station(name: str) -> str:
     n = name.lower().replace("&", "and").replace("st.", "st")
     n = re.sub(r"\b(rail|underground|dlr|station|london)\b", " ", n)
     return re.sub(r"[^a-z0-9]+", " ", n).strip()
+
+
+TFL_LIVE_MODES = {"tube", "dlr", "overground", "elizabeth-line"}
+
+
+def _live_for(l: TransitLeg, now: datetime, stats: dict) -> dict | None:
+    """The train's live running, or None when no live source covers it.
+    ``{"missing": True}`` means the feed lists other trains of this operator but not this one."""
+    if l.mode not in ("tube", "dlr") and darwin.available():
+        crs_b, crs_a = timetable.crs_of(l.board.id), timetable.crs_of(l.alight.id)
+        if crs_b and crs_a:
+            try:
+                svcs, meta = darwin.departures(crs_b, to_crs=crs_a, offset_min=int(_mins(l.depart - now)) - 5,
+                                               window_min=20)
+            except Exception as e:  # noqa: BLE001  live data is an overlay; fall back to TfL
+                stats["live_darwin_error"] = str(e)
+            else:
+                stats["live_darwin_calls"] = stats.get("live_darwin_calls", 0) + 1
+                return _darwin_live(l, svcs, meta)
+    if l.mode not in TFL_LIVE_MODES:
+        return None
+    try:
+        preds, meta = tfl.arrivals(l.board.id)
+    except Exception as e:  # noqa: BLE001
+        stats["live_trains_error"] = str(e)
+        return None
+    p = _match_prediction(l, preds)
+    if p is None:
+        # TfL's feed is often thin for the Overground: only a skipped train means something.
+        return {"missing": True, "source": "TfL's"} if _skipped_by_feed(l, preds) else None
+    expected = datetime.fromisoformat(p["expectedArrival"].replace("Z", "+00:00")).astimezone(LONDON)
+    return {"expected": expected.isoformat(timespec="minutes"), "late_min": round(_mins(expected - l.depart)),
+            "platform": p.get("platformName"), "destination": p.get("destinationName"),
+            "source": "TfL arrivals", "retrieved_at": meta.get("retrieved_at")}
+
+
+def _darwin_live(l: TransitLeg, svcs: list[dict], meta: dict) -> dict | None:
+    """Match the train on National Rail's board (already filtered to trains calling at the
+    alighting station) by its scheduled departure, which both come from the same timetable."""
+    import re
+    sched = _fmt(l.depart)
+    s = next((x for x in svcs if x.get("std") == sched), None)
+    if s is None:
+        op = (l.provenance.detail or {}).get("operator") if l.provenance else None
+        same_op = bool(op) and any(x.get("operatorCode") == op for x in svcs)
+        return {"missing": True, "source": "National Rail's"} if same_op else None
+    base = {"platform": s.get("platform"), "service_id": s.get("serviceID"),
+            "destination": ", ".join(d.get("locationName", "") for d in s.get("destination") or []),
+            "source": "National Rail (Darwin)", "retrieved_at": meta.get("retrieved_at")}
+    etd = (s.get("etd") or "").strip()
+    if s.get("isCancelled") or etd == "Cancelled":
+        return base | {"cancelled": True, "reason": s.get("cancelReason")}
+    if s.get("filterLocationCancelled"):
+        return base | {"cancelled": True, "reason": f"It will not stop at {_short_name(l.alight.name)}. "
+                                                     + (s.get("cancelReason") or "")}
+    if etd == "On time":
+        exp = l.depart
+    elif re.fullmatch(r"\d\d:\d\d", etd):
+        local = l.depart.astimezone(LONDON)
+        exp = local.replace(hour=int(etd[:2]), minute=int(etd[3:]), second=0, microsecond=0)
+        if _mins(exp - local) < -720:
+            exp += timedelta(days=1)
+        elif _mins(exp - local) > 720:
+            exp -= timedelta(days=1)
+    else:  # "Delayed": late, with no estimate yet
+        return base | {"expected": None, "late_min": None, "reason": s.get("delayReason")}
+    return base | {"expected": exp.astimezone(LONDON).isoformat(timespec="minutes"),
+                   "late_min": round(_mins(exp - l.depart)), "reason": s.get("delayReason")}
 
 
 def _onward(l: TransitLeg) -> set[str] | None:
@@ -874,7 +953,8 @@ def _local_leg(dy, h, midnight: datetime, stops: dict[str, Stop], meta: dict) ->
                   "board_naptan": ride[0].id, "alight_naptan": ride[-1].id}
     else:
         source, retrieved = "nr-schedule", meta.get("extract_timestamp", "")
-        detail = {"train_uid": t.uid, "stp_indicator": t.stp, "headcode": t.headcode, "schedule_valid": list(t.valid),
+        detail = {"train_uid": t.uid, "stp_indicator": t.stp, "headcode": t.headcode, "operator": t.atoc,
+                  "schedule_valid": list(t.valid),
                   "cif_sequence": meta.get("sequence"), "extract": meta.get("extract_timestamp"),
                   "platform": t.platform[h.board], "board_naptan": ride[0].id, "alight_naptan": ride[-1].id}
     if dy.estimated_from:

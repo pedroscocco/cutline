@@ -33,14 +33,15 @@ def _redact(url: str) -> str:
 
 def _scrub(text: str) -> str:
     """Remove credentials that APIs echo back (TfL embeds app_key in URIs)."""
-    for var in ("TFL_APP_KEY",):
+    for var in ("TFL_APP_KEY", "RDM_LDB_KEY", "RDM_KB_STATIONS_KEY"):
         if (v := os.environ.get(var)):
             text = text.replace(v, "REDACTED")
     return text
 
 
 def get_json(url: str, *, offline: bool = False, min_interval_s: float = 0.1,
-             max_age_s: float | None = None, timeout: float = 20) -> tuple[object, dict]:
+             max_age_s: float | None = None, timeout: float = 20,
+             headers: dict[str, str] | None = None) -> tuple[object, dict]:
     """Return (json_body, meta) where meta has url (redacted) and retrieved_at.
 
     ``max_age_s`` bounds how stale a cached response may be (None = forever,
@@ -61,7 +62,7 @@ def get_json(url: str, *, offline: bool = False, min_interval_s: float = 0.1,
     wait = min_interval_s - (time.monotonic() - _last_call)
     if wait > 0:
         time.sleep(wait)
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json", **(headers or {})})
     started = time.monotonic()
     for attempt in range(4):
         try:

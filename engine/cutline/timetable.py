@@ -36,7 +36,7 @@ from .log import log
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE_DIR = ROOT / ".cache" / "rdm" / "nwr-schedule"
 STORE = ROOT / ".cache" / "timetable" / "nr.pickle"
-FORMAT = 5
+FORMAT = 6
 
 LONDON_CENTRE = (51.5074, -0.1278)
 LONDON_RADIUS_KM = 40.0  # a train is kept when it calls at two stations within this
@@ -159,10 +159,15 @@ def build(src: Path | None = None, out: Path = STORE) -> dict:
             "extract_timestamp": datetime.fromtimestamp(header.get("timestamp", 0), timezone.utc).isoformat(),
             "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "trains": len(schedules),
             "unmapped_top": sorted(unmapped.items(), key=lambda kv: -kv[1])[:15]}
+    crs = {}  # NaPTAN -> CRS, for National Rail's live departure boards
+    for code, t in tiplocs.items():
+        sid = (to_naptan or {}).get(code)
+        if sid and t.get("crs_code") and (code == sid[4:] or sid not in crs):
+            crs[sid] = t["crs_code"]
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_suffix(".tmp")
     with open(tmp, "wb") as fh:
-        pickle.dump({"meta": meta, "schedules": schedules, "cancels": cancels}, fh, protocol=pickle.HIGHEST_PROTOCOL)
+        pickle.dump({"meta": meta, "schedules": schedules, "cancels": cancels, "crs": crs}, fh, protocol=pickle.HIGHEST_PROTOCOL)
     tmp.replace(out)
     for f in (_load, _index, coverage, covered_stations, day):
         f.cache_clear()
@@ -380,6 +385,7 @@ class Trip:
     is_call: list[bool]
     platform: list[str | None]
     valid: tuple[str, str]  # schedule start and end dates
+    atoc: str | None = None  # National Rail operator code (None for Tube and DLR)
 
 
 @dataclass
@@ -491,7 +497,7 @@ def _trip(s: dict, shift: float) -> Trip:
     c = s["calls"]
     return Trip(s["uid"], s["stp"], s["mode"], s["line"], s["headcode"], [x[0] for x in c],
                 [x[1] + shift for x in c], [x[2] + shift for x in c], [x[3] for x in c], [x[4] for x in c],
-                (s["start"], s["end"]))
+                (s["start"], s["end"]), s.get("atoc"))
 
 
 # ----------------------------------------------------------- journeys
@@ -608,6 +614,12 @@ def covered_stations() -> frozenset[str]:
     if tube:
         out |= {st for j in tube["journeys"] for st, _ in j[6]}
     return frozenset(out)
+
+
+def crs_of(stop_id: str) -> str | None:
+    """The station's three-letter National Rail code, from the schedule's TIPLOC records."""
+    data = _load()
+    return (data or {}).get("crs", {}).get(stop_id)
 
 
 def covers(stop_id: str) -> bool:

@@ -62,8 +62,10 @@ export interface TrainLeg {
   stops: number;
   estimated: boolean;
   disrupted: boolean;
-  /** Matched live prediction (TfL arrivals), when the train leaves within the hour. */
-  live?: { expected: string; late_min: number; platform?: string | null; destination?: string | null } | null;
+  /** Live running when the train leaves within the hour: National Rail (Darwin) for rail
+   *  lines, TfL arrivals for the Tube and DLR. late_min is null when delayed with no estimate. */
+  live?: { expected: string | null; late_min: number | null; platform?: string | null; destination?: string | null;
+           source?: string; reason?: string | null } | null;
   polyline: [number, number][];
   bike_rule?: {
     decision: string;

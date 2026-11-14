@@ -45,6 +45,7 @@ def fake(monkeypatch):
     monkeypatch.setattr(search.timetable, "day", lambda d: None)  # TfL path; the local timetable has its own tests
     monkeypatch.setattr(search.tfl, "planned_status", lambda *a, **k: state.get("planned", {}))
     monkeypatch.setattr(search.tfl, "arrivals", lambda sid: (state.get("arrivals", []), {"retrieved_at": "now"}))
+    monkeypatch.setattr(search.darwin, "available", lambda: False)  # Darwin has its own tests
     return state
 
 
@@ -279,3 +280,49 @@ def test_a_missing_prediction_warns_only_when_the_feed_skips_the_train(fake):
     assert _skipped_by_feed(l, [{"lineId": "mildmay", "destinationNaptanId": "910GHACKNYC", "expectedArrival": utc("11:25")}])
     # A later train the other way says nothing about this one.
     assert not _skipped_by_feed(l, [{"lineId": "mildmay", "destinationNaptanId": "910GRICHMND", "expectedArrival": utc("11:25")}])
+
+
+def _darwin_leg():
+    l = leg("overground", "mildmay", MILDMAY, "11:10", "11:17")
+    l.provenance = Provenance("fixture", "2026-11-02", {"operator": "LO"})
+    return l
+
+
+def _svc(std, etd="On time", **k):
+    return {"std": std, "etd": etd, "platform": "7", "operatorCode": "LO", "serviceID": "x",
+            "destination": [{"locationName": "Stratford (London)"}]} | k
+
+
+def test_darwin_matches_by_scheduled_time_and_reads_the_estimate():
+    from cutline.search import _darwin_live
+    l = _darwin_leg()
+    on = _darwin_live(l, [_svc("11:02"), _svc("11:10")], {"retrieved_at": "now"})
+    assert on["late_min"] == 0 and on["platform"] == "7" and on["source"] == "National Rail (Darwin)"
+    late = _darwin_live(l, [_svc("11:10", "11:16", delayReason="a signalling fault")], {})
+    assert late["late_min"] == 6 and "T11:16" in late["expected"] and "signalling" in late["reason"]
+    assert _darwin_live(l, [_svc("11:10", "Delayed")], {})["late_min"] is None
+
+
+def test_darwin_cancellation_and_a_missing_train():
+    from cutline.search import _darwin_live
+    l = _darwin_leg()
+    assert _darwin_live(l, [_svc("11:10", "Cancelled", isCancelled=True, cancelReason="a broken down train")], {})["cancelled"]
+    assert _darwin_live(l, [_svc("11:10", filterLocationCancelled=True)], {})["cancelled"]  # won't stop where you get off
+    assert _darwin_live(l, [_svc("11:15")], {})["missing"]  # the operator's next train is listed, this one is not
+    assert _darwin_live(l, [_svc("11:15", operatorCode="GN")], {}) is None  # says nothing about this train
+
+
+def test_a_cancelled_train_moves_the_option_to_not_possible(fake, monkeypatch):
+    from cutline import search
+    start = datetime.now(LONDON).replace(second=0, microsecond=0)
+    now = start + timedelta(minutes=25)  # the train
+    hm = lambda d: d.strftime("%H:%M")
+    fake["journeys"] = lambda t: [_j(leg("overground", "mildmay", MILDMAY, hm(now), hm(now + timedelta(minutes=7)),
+                                         day=now.date().isoformat()))]
+    monkeypatch.setattr(search.darwin, "available", lambda: True)
+    monkeypatch.setattr(search.timetable, "crs_of", lambda sid: "XXX")
+    monkeypatch.setattr(search.darwin, "departures", lambda *a, **k: (
+        [_svc(hm(now), "Cancelled", isCancelled=True, cancelReason="This train has been cancelled because of a fault")],
+        {"retrieved_at": "now"}))
+    r = Planner().plan(O, D, start)
+    assert not r.hybrids and r.blocked and "cancelled" in r.blocked[0].rejected_reasons[-1]

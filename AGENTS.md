@@ -70,9 +70,13 @@ Phase 5 backlog, in rough priority order:
    ADR 0009). The Download button asks
    `/ContractManagementService/cloudstore/generate/signedurl/download` for a 30-minute
    Google Cloud link. That is the portal's own undocumented API: fine for development,
-   not for production. Next: RDM push delivery plus the daily update files, and Darwin
-   for live National Rail times. Also subscribed: NWR CORPUS and NationalRail
-   Knowledgebase Stations (API, `x-apikey`, `RDM_KB_STATIONS_KEY` in `engine/.env.local`).
+   not for production. Next: RDM push delivery plus the daily update files. Also
+   subscribed: NWR CORPUS, NationalRail Knowledgebase Stations (`RDM_KB_STATIONS_KEY`)
+   and Live Departure Board (Darwin, `RDM_LDB_KEY`, used for live National Rail,
+   Overground and Elizabeth line trains), both API products with an `x-apikey` header,
+   keys in `engine/.env.local`. A product's key comes from the portal's
+   `/ContractManagementService/data/consumption/prerequisite/{product}` (the
+   Specification tab).
 3. Routing benchmark: add every trip a rider says was planned badly (`add_benchmark_trip`,
    `benchmarks/trips.json`) and run `cutline bench` after engine changes. Citymapper's
    Trains tab is a good source of candidate routes. It is not installed on the
