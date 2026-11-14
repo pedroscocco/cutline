@@ -49,6 +49,7 @@ class _L:
     """A transit leg reduced to the fields expectations compare."""
     def __init__(self, l: TransitLeg):
         self.line_id, self.board_id, self.alight_id = l.line_id, l.board.id, l.alight.id
+        self.depart_hm = l.depart.astimezone(LONDON).strftime("%H:%M")
 
 
 def _route(c) -> list[_L]:
@@ -79,8 +80,9 @@ def check(trip: dict, r) -> list[dict]:
         out.append({"kind": "expect", "route": e["route"], "within": limit, "rank": rank, "in_blocked": blocked,
                     "ok": rank is not None and rank <= limit})
     for f in trip.get("forbid", []):
+        before = f.get("depart_before")
         bad = [i + 1 for i, c in enumerate(r.options)
-               if any(_leg_matches(f, l) for l in _route(c))]
+               if any(_leg_matches(f, l) and (not before or l.depart_hm < before) for l in _route(c))]
         out.append({"kind": "forbid", "leg": f, "offered_at_ranks": bad, "ok": not bad})
     return out
 

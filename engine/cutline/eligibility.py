@@ -143,6 +143,10 @@ class Evaluator:
             t = leg.depart + (leg.arrive - leg.depart) * frac
             if event == "arrive" or event == "depart":
                 return "ok", Interval(t, t, True), "estimated time at anchor station (interpolated)"
+        if leg.calls:
+            known = self._from_calls(rule, leg, anchors, event)
+            if known is not None:
+                return known
         if pos:
             i = pos[0]
             if event == "arrive":
@@ -174,6 +178,32 @@ class Evaluator:
             t = leg.depart - timedelta(hours=d(leg.board) / EST_TRAIN_KMH)
             return "ok", Interval(t, t, True), "estimated time the train left the anchor"
         return "ok", Interval(day0, leg.depart, False), "train left the anchor before the rider boarded"
+
+    def _from_calls(self, rule: dict, leg: TransitLeg, anchors: set, event: str):
+        """Exact event time from the train's full run. The rules name trains "timed to
+        arrive at or pass through *any* central London station" (or leave one), so every
+        anchor call counts: for 'arrive', those after the rider boards (the train is
+        heading for them); for 'depart', those before the rider gets off. The rule
+        applies when any of them falls in the window. None when the run cannot settle it."""
+        ids = [c[0] for c in leg.calls]
+        try:
+            b = ids.index(leg.board.id)
+            a = ids.index(leg.alight.id, b + 1)
+        except ValueError:
+            return None
+        names = {s.id: s.name for s in leg.stops}
+        label = lambda c: names.get(c[0], c[0])
+        if event == "arrive":
+            hits = [(c[1], c) for c in leg.calls[b + 1:] if c[0] in anchors]
+            verb, none = "reaches", "the train does not go on to the anchor station"
+        else:
+            hits = [(c[2], c) for c in leg.calls[:a] if c[0] in anchors]
+            verb, none = "leaves", "the train has not called at the anchor station"
+        if not hits:
+            return OUT, None, none
+        w0, w1 = self._window(rule, leg)
+        t, c = next(((t, c) for t, c in hits if w0 <= t < w1), hits[0])
+        return "ok", Interval(t, t, True), f"train {verb} {label(c)} (timetable)"
 
     def _test(self, rule: dict, leg: TransitLeg, estimate: bool = False) -> tuple[str, str]:
         if "window" not in rule:  # unconditional within scope (section exceptions)

@@ -10,6 +10,7 @@
     uv run cutline plan --from 51.5560,-0.1176 --to 51.5450,-0.0553 --at 2026-11-04T11:00
     uv run cutline scenarios                        # run scenarios.json, write results/
     uv run cutline bench --out NAME                 # routing benchmark (benchmarks/trips.json)
+    uv run cutline timetable build                  # local rail timetable from the newest NWR Schedule extract
 """
 
 from __future__ import annotations
@@ -95,6 +96,9 @@ def main(argv=None) -> None:
     rv = asub.add_parser("revoke")
     rv.add_argument("id_or_name")
     sub.add_parser("mcp", help="serve MCP over stdio")
+    tt = sub.add_parser("timetable", help="local rail timetable")
+    tt.add_argument("action", choices=["build", "status"])
+    tt.add_argument("--source", help="schedule extract (.json.gz); default the newest under .cache/rdm/nwr-schedule")
     b = sub.add_parser("bench", help="run the routing benchmark (benchmarks/trips.json)")
     b.add_argument("--only", nargs="*")
     b.add_argument("--after", help="plan each trip on the first matching weekday after this date")
@@ -111,6 +115,12 @@ def main(argv=None) -> None:
         return main_stdio()
     if a.cmd == "bench":
         return _bench_cli(a)
+    if a.cmd == "timetable":
+        from . import timetable
+        if a.action == "build":
+            print(json.dumps(timetable.build(Path(a.source) if a.source else None), indent=1))
+        print(json.dumps(timetable.info(), indent=1, default=str))
+        return
 
     if a.cmd == "plan":
         _, _, md = run_one("Ad-hoc journey", a.o, a.d, a.at, BikeClass(a.bike), not a.no_tfl, a.pace, a.prefer, a.max_cycle)

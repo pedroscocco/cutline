@@ -42,6 +42,7 @@ def fake(monkeypatch):
     monkeypatch.setattr(search.gh, "engine_info", lambda: {"version": "fake", "osm_data_date": "2026-11-01"})
     monkeypatch.setattr(search.tfl, "stations_near", stations_near)
     monkeypatch.setattr(search.tfl, "rail_journeys", rail_journeys)
+    monkeypatch.setattr(search.timetable, "day", lambda d: None)  # TfL path; the local timetable has its own tests
     return state
 
 

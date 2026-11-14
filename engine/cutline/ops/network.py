@@ -12,7 +12,7 @@ from ..adapters import tfl
 from ..calendar import LONDON, day_label, is_restricted_day
 from ..eligibility import Evaluator, load_rules
 from ..model import BikeClass, Provenance, Stop, TransitLeg, worst
-from ..search import Planner, SearchParams
+from ..search import Planner, SearchParams, timetable_info
 from ..serialize import CYCLE_COLOUR, decimate, iso, rule_sources
 from .common import (Bike, Location, Pace, StationRef, When, parse_when, resolve_location, resolve_station,
                      station_json)
@@ -97,13 +97,14 @@ def train_options(
 ) -> dict:
     """Concrete scheduled trains between two stations after a time, each leg checked against the bike rules.
 
-    Falls back to the same weekday's timetable (marked estimated) when the
-    timetable source cannot answer for the requested day.
+    National Rail, Overground and Elizabeth line trains come from the local timetable
+    (with planned works applied); Tube and DLR from TfL. Beyond the timetable's horizon,
+    the same weekday's trains are used and marked estimated.
     """
     a, b = resolve_station(from_station), resolve_station(to_station)
     when = parse_when(depart_at)
     planner = Planner(SearchParams(max_changes=max_changes))
-    journeys, estimated = planner._journeys(a["stop"].id, b["stop"].id, when)
+    journeys, estimated = planner.station_journeys(a["stop"].id, b["stop"].id, when)
     ev, bk = _ev(), BikeClass(bike)
     out = []
     for j in journeys or []:
@@ -229,6 +230,17 @@ def line_status(
     return {"lines": tfl.line_status(lines)}
 
 
+@op("system", title="Timetable status")
+def timetable_status() -> dict:
+    """The local rail timetable: source extract, when it was built, and the dates it covers day by day."""
+    from .. import timetable
+    i = timetable.info()
+    if not i:
+        return {"available": False, "fallback": "TfL Journey Planner for every station pair",
+                "how": "Download NWR Schedule (full JSON) into engine/.cache/rdm/nwr-schedule/<date>/ and run 'cutline timetable build'."}
+    return {"available": True} | i
+
+
 @op("system", title="Service info")
 def service_info() -> dict:
     """What this Cutline server covers, its data sources, versions and health."""
@@ -239,6 +251,6 @@ def service_info() -> dict:
     pack = load_rules()
     return {"service": "Cutline: bike + train routing for London", "cycle_router": cycle,
             "rule_pack": pack["version"], "rule_sources": list(pack["sources"].values()),
-            "timetables": "TfL Journey Planner (concrete departures; same-weekday estimates beyond its horizon)",
+            "timetables": timetable_info(),
             "live": "TfL line status", "area": "Greater London",
             "semantics": "Definitely forbidden legs are never offered. Uncertain/unchecked options are labelled and ranked below confirmed ones."}

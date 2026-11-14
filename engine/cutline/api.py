@@ -63,6 +63,10 @@ mcp_app = mcp_server.streamable_http_app(
 
 @contextlib.asynccontextmanager
 async def lifespan(_app: FastAPI):
+    import threading
+    from . import timetable
+    # Load the local timetable and today's trains before the first plan asks for them.
+    threading.Thread(target=timetable.warm, name="timetable-warm", daemon=True).start()
     async with mcp_server.session_manager.run():
         yield
 

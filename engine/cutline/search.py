@@ -17,18 +17,21 @@
 
 from __future__ import annotations
 
+import functools
 import math
 import time as _time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time as dtime, timedelta
 
+from . import timetable
 from .adapters import cycle_graphhopper as gh
 from .adapters import tfl
 from .calendar import LONDON, bank_holidays, day_label
 from .eligibility import Evaluator, load_rules
 from .log import log
-from .model import (BikeClass, Candidate, CycleLeg, Decision, Eligibility, StationStep, TransitLeg, worst)
+from .model import (BikeClass, Candidate, CycleLeg, Decision, Eligibility, Provenance, StationStep, Stop, TransitLeg,
+                    worst)
 
 PREFERENCES = ("balanced", "least_cycling", "fastest", "fewest_changes")
 
@@ -49,6 +52,8 @@ class SearchParams:
     rail_kmh_lower_bound: float = 45.0
     cycle_time_factor: float = 1.0      # rider pace vs GraphHopper (1.2 = 20% slower)
     live_window_min: float = 180        # within this of now, attach live line status
+    local_timetable: bool = True        # National Rail, Overground, Elizabeth line from the local timetable
+    window_min: float = 70              # local search: departures within this of the earliest boarding
     workers: int = 6
 
 
@@ -142,6 +147,7 @@ class PlanRun:
     blocked_pairs: list = field(default_factory=list)
     later: list = field(default_factory=list)
     seen: dict = field(default_factory=dict)  # train key -> the candidate kept for it
+    local: dict | None = None  # local timetable search state, for the earliest-legal retry
 
 
 class Planner:
@@ -294,8 +300,27 @@ class Planner:
     def _signature(c: Candidate) -> tuple:
         return tuple((l.line_id, l.board.id, l.alight.id) for l in c.legs if isinstance(l, TransitLeg)) or ("cycle",)
 
+    @staticmethod
+    def _trains(c: Candidate) -> tuple | None:
+        """The trains ridden, when the source names them (local timetable)."""
+        ls = [l for l in c.legs if isinstance(l, TransitLeg)]
+        if not ls or any(l.service_ref is None for l in ls):
+            return None
+        return tuple((l.service_ref, l.depart.date()) for l in ls)
+
     def _group(self, cands: list[Candidate]) -> list[Candidate]:
-        """One card per route; other departures become ``alternatives``."""
+        """One card per route; other departures become ``alternatives``. Boarding or
+        leaving the same train at a neighbouring station is the same option: only
+        the better one (by the rider's preference) is kept."""
+        best_by_train: dict[tuple, Candidate] = {}
+        rest = []
+        for c in cands:
+            k = self._trains(c)
+            if k is None:
+                rest.append(c)
+            elif k not in best_by_train or self._score(c) < self._score(best_by_train[k]):
+                best_by_train[k] = c
+        cands = rest + list(best_by_train.values())
         groups: dict[tuple, list[Candidate]] = {}
         for c in cands:
             groups.setdefault(self._signature(c), []).append(c)
@@ -320,11 +345,18 @@ class Planner:
         stats["origin_stations"] = [(f["stop"].name, round(l.duration_s / 60, 1)) for f, l in origins]
         stats["destination_stations"] = [(f["stop"].name, round(l.duration_s / 60, 1)) for f, l in dests]
 
+        run = PlanRun(o, d, t0, bike, base, [], stats)
+        self._ingest_local(run, origins, dests)
+        local = timetable_stations() if run.stats.get("local_journeys") is not None and self.p.local_timetable \
+            and timetable.day(t0.astimezone(LONDON).date()) is not None else set()
+
         pairs = []
         for fo, lo in origins:
             for fd, ld in dests:
                 if fo["stop"].id == fd["stop"].id:
                     continue
+                if fo["stop"].id in local and fd["stop"].id in local:
+                    continue  # answered from the local timetable
                 cyc = (lo.duration_s + ld.duration_s) / 60
                 rail_lb = _crow_km((fo["stop"].lat, fo["stop"].lon), (fd["stop"].lat, fd["stop"].lon)) / self.p.rail_kmh_lower_bound * 60
                 lb = cyc + self.p.entry_min + rail_lb + self.p.exit_min
@@ -355,7 +387,8 @@ class Planner:
                 n += 1
         stats["pairs_queried"] = [(fo["stop"].name, fd["stop"].name, round(lb, 1), round(cyc, 1)) for lb, cyc, fo, _, fd, _ in chosen]
         stats["timetable_calls"] = len(chosen)
-        return PlanRun(o, d, t0, bike, base, chosen, stats)
+        run.chosen = chosen
+        return run
 
     def fetch_pair(self, run: "PlanRun", pair: tuple) -> tuple:
         lb, cyc, fo, lo, fd, ld = pair
@@ -366,6 +399,25 @@ class Planner:
             log.warning("pair failed %s -> %s: %s", fo["stop"].name, fd["stop"].name, e)
             return None, False
 
+    def _ingest_journey(self, run: "PlanRun", lo: CycleLeg, j: dict, ld: CycleLeg, estimated: bool) -> str | None:
+        c = self._build(run.t0, lo, j, ld, run.bike, estimated)
+        if not c:
+            return None
+        key = tuple((l.line_id, l.board.id, l.alight.id, l.depart) for l in c.legs if isinstance(l, TransitLeg))
+        # Duplicate station records (rail and Tube Kew Gardens), or the same train from the
+        # local timetable and TfL, can reach one train twice. Keep the better one, so the
+        # answer never depends on which source answered first.
+        kept = run.seen.get(key)
+        if kept is not None:
+            if (c.arrive, c.cycle_min) >= (kept.arrive, kept.cycle_min):
+                return None
+            run.options[:] = [x for x in run.options if x is not kept]
+            run.blocked[:] = [x for x in run.blocked if x is not kept]
+        run.seen[key] = c
+        st = status_of(c)
+        (run.blocked if st in ("not_allowed", "likely_not_allowed") else run.options).append(c)
+        return st
+
     def ingest(self, run: "PlanRun", pair: tuple, journeys: list | None, estimated: bool) -> None:
         lb, cyc, fo, lo, fd, ld = pair
         if journeys is None:
@@ -374,34 +426,102 @@ class Planner:
         run.stats["estimated_pairs"] += int(estimated)
         pair_ok = False
         for j in journeys:
-            c = self._build(run.t0, lo, j, ld, run.bike, estimated)
-            if not c:
-                continue
-            key = tuple((l.line_id, l.board.id, l.alight.id, l.depart) for l in c.legs if isinstance(l, TransitLeg))
-            # Duplicate station records (rail and Tube Kew Gardens) can reach the same
-            # train from two pairs. Keep the better one, so the answer never depends
-            # on which pair happened to respond first.
-            kept = run.seen.get(key)
-            if kept is not None:
-                if (c.arrive, c.cycle_min) >= (kept.arrive, kept.cycle_min):
-                    continue
-                run.options[:] = [x for x in run.options if x is not kept]
-                run.blocked[:] = [x for x in run.blocked if x is not kept]
-            run.seen[key] = c
-            st = status_of(c)
-            if st in ("not_allowed", "likely_not_allowed"):
-                run.blocked.append(c)
-            else:
-                run.options.append(c)
-                pair_ok = pair_ok or st in ("allowed", "not_guaranteed")
+            st = self._ingest_journey(run, lo, j, ld, estimated)
+            pair_ok = pair_ok or st in ("allowed", "not_guaranteed")
         if not pair_ok:
             run.blocked_pairs.append((lb, cyc, fo, lo, fd, ld, estimated))
+
+    def station_journeys(self, board_id: str, alight_id: str, ready: datetime) -> tuple[list[dict] | None, bool]:
+        """Trains from one station to another: the local timetable when it covers both
+        stations, otherwise TfL. Every train is listed; the rules are applied per leg."""
+        dy = timetable.day(ready.astimezone(LONDON).date()) if self.p.local_timetable else None
+        if dy is None or not {board_id, alight_id} <= timetable_stations():
+            return self._journeys(board_id, alight_id, ready)
+        midnight = datetime.combine(dy.date, dtime(0), LONDON)
+        found = timetable.find_journeys(dy, {board_id: _wall_min(ready, dy.date)}, {alight_id}, lambda t, s: True,
+                                        max_changes=self.p.max_changes, window_min=self.p.window_min,
+                                        neighbours=_neighbours)
+        stops, meta = _stops(), timetable.info() or {}
+        out = []
+        for hops in found:
+            legs = [_local_leg(dy, h, midnight, stops, meta) for h in hops]
+            out.append({"depart": legs[0].depart, "arrive": legs[-1].arrive, "legs": legs, "meta": {}})
+        return sorted(out, key=lambda j: (j["depart"], j["arrive"]))[:8], dy.estimated_from is not None
+
+    # ------------------------------------------------------- local timetable
+    def _local_search(self, run: "PlanRun", origins: list, dests: list, not_before: datetime | None = None) -> list:
+        """Journeys between every nearby rail station pair from the local timetable.
+        Returns (access leg, journey, egress leg, estimated) tuples; empty when the
+        timetable is not available."""
+        dy = timetable.day(run.t0.astimezone(LONDON).date()) if self.p.local_timetable else None
+        if dy is None:
+            return []
+        midnight = datetime.combine(dy.date, dtime(0), LONDON)
+        stops = _stops()
+        ready, o_leg = {}, {}
+        for f, l in origins:
+            sid = f["stop"].id
+            if sid not in timetable_stations():
+                continue
+            t = run.t0 + timedelta(seconds=l.duration_s, minutes=self.p.entry_min)
+            if not_before and t < not_before:
+                t = not_before
+            r = _wall_min(t, dy.date)
+            if sid not in ready or r < ready[sid]:
+                ready[sid], o_leg[sid] = r, l
+        d_leg = {f["stop"].id: l for f, l in dests if f["stop"].id in timetable_stations()}
+        if not ready or not d_leg:
+            return []
+        perm: dict = {}
+
+        def boardable(t, sid):
+            k = (t.line, sid)
+            if k not in perm:
+                perm[k] = self.ev.may_permit(t.mode, t.line, run.bike, sid)
+            return perm[k]
+
+        found = timetable.find_journeys(dy, ready, set(d_leg), boardable, max_changes=self.p.max_changes,
+                                        window_min=self.p.window_min, neighbours=_neighbours)
+        meta = timetable.info() or {}
+        out = []
+        for hops in found:
+            legs = [_local_leg(dy, h, midnight, stops, meta) for h in hops]
+            j = {"depart": legs[0].depart, "arrive": legs[-1].arrive, "legs": legs, "meta": {}}
+            out.append((o_leg[legs[0].board.id], j, d_leg[legs[-1].alight.id], dy.estimated_from is not None))
+        return out
+
+    def _ingest_local(self, run: "PlanRun", origins: list, dests: list) -> None:
+        t = _time.monotonic()
+        found = self._local_search(run, origins, dests)
+        base_min = run.base.duration_min if run.base else 120
+        for lo, j, ld, est in found:
+            cyc = (lo.duration_s + ld.duration_s) / 60
+            door = cyc + self.p.entry_min + _mins(j["arrive"] - j["depart"]) + self.p.exit_min
+            # The same bounds as station pairs: less cycling than riding all the way, and
+            # not absurdly longer (a loop round London to dodge a peak ban).
+            if cyc < base_min - 3 and door < base_min * 1.6 + 15:
+                self._ingest_journey(run, lo, j, ld, est)
+        run.local = {"origins": origins, "dests": dests} if found else None
+        run.stats["local_journeys"] = len(found)
+        run.stats["local_s"] = round(_time.monotonic() - t, 2)
+        if found and found[0][3]:
+            run.stats["estimated_pairs"] += 1
 
     def finish(self, run: "PlanRun") -> None:
         """After all pairs: find the earliest legal option if a window blocked everything."""
         later = []
         confirmed = [c for c in run.options if status_of(c) in ("allowed", "not_guaranteed")]
-        if not confirmed and run.blocked:
+        if not confirmed and run.blocked and run.local:
+            ends = sorted({e for c in run.blocked if (e := self._window_end(c)) and e > run.t0})
+            for end in ends[:2]:
+                for lo, j, ld, est in self._local_search(run, run.local["origins"], run.local["dests"], not_before=end):
+                    t0 = max(run.t0, j["legs"][0].depart - timedelta(seconds=lo.duration_s, minutes=self.p.entry_min))
+                    c = self._build(t0, lo, j, ld, run.bike, est)
+                    if c and status_of(c) in ("allowed", "not_guaranteed"):
+                        later.append(c)
+                if later:
+                    break
+        if not confirmed and run.blocked and not later:
             for lb, cyc, fo, lo, fd, ld, est in sorted(run.blocked_pairs, key=lambda x: x[0])[:2]:
                 retry = self._next_window_end(run.blocked, fo["stop"].id)
                 if not retry:
@@ -469,6 +589,10 @@ class Planner:
                     if msg not in c.warnings:
                         c.warnings.append(msg)
 
+    def _window_end(self, c: Candidate) -> datetime | None:
+        legs = [l for l in c.legs if isinstance(l, TransitLeg)]
+        return self._next_window_end([c], legs[0].board.id) if legs else None
+
     def _next_window_end(self, rejected: list[Candidate], board_id: str) -> datetime | None:
         rules = {r["id"]: r for r in load_rules()["rules"]}
         for c in rejected:
@@ -508,4 +632,88 @@ def compare_with_tfl(o, d, t0, bike: BikeClass = BikeClass.CONVENTIONAL) -> dict
 
 def timetable_info() -> dict:
     """Which timetable sources plans use, for reports and the benchmark."""
-    return {"summary": "TfL Journey Planner, one call per station pair"}
+    i = timetable.info()
+    if not i:
+        return {"summary": "TfL Journey Planner, one call per station pair (no local timetable)"}
+    return {"summary": i["summary"] + "; Tube and DLR from TfL Journey Planner per station pair",
+            "national_rail": {k: i[k] for k in ("source_file", "sequence", "extract_timestamp", "built_at", "covers")}}
+
+
+# ------------------------------------------------------------- local legs
+@functools.lru_cache(maxsize=1)
+def _stops() -> dict[str, Stop]:
+    return {e["stop"].id: e["stop"] for e in tfl.station_index()}
+
+
+@functools.lru_cache(maxsize=1)
+def timetable_stations() -> frozenset[str]:
+    """Stations the local timetable answers for (National Rail ids); Tube and DLR stations are not."""
+    return frozenset(i for i in _stops() if i.startswith("910G"))
+
+
+@functools.lru_cache(maxsize=1)
+def _neighbour_index() -> dict[str, list[tuple[str, float]]]:
+    """Changes with a bike: 5 min on the same station, or to a separate station record
+    within 350 m (Whitechapel Overground and Elizabeth line), plus walking time."""
+    st = [s for i, s in _stops().items() if i.startswith("910G")]
+    grid: dict[tuple[int, int], list[Stop]] = {}
+    for s in st:
+        grid.setdefault((int(s.lat * 200), int(s.lon * 120)), []).append(s)
+    out: dict[str, list[tuple[str, float]]] = {}
+    for s in st:
+        gx, gy = int(s.lat * 200), int(s.lon * 120)
+        near = [(s.id, 5.0)]
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for n in grid.get((gx + dx, gy + dy), []):
+                    if n.id != s.id and (m := _crow_km((s.lat, s.lon), (n.lat, n.lon)) * 1000) <= 350:
+                        near.append((n.id, 6.0 + m / 70))
+        out[s.id] = near
+    return out
+
+
+def _neighbours(sid: str) -> list[tuple[str, float]]:
+    return _neighbour_index().get(sid, [(sid, 5.0)])
+
+
+def _wall_min(t: datetime, day0: date) -> float:
+    """Minutes after ``day0``'s midnight on the London wall clock (as timetables count)."""
+    t = t.astimezone(LONDON)
+    return (t.date() - day0).days * 1440 + t.hour * 60 + t.minute + t.second / 60
+
+
+def _at(midnight: datetime, minutes: float) -> datetime:
+    return midnight + timedelta(minutes=minutes)  # wall-clock arithmetic in Europe/London
+
+
+@functools.lru_cache(maxsize=1)
+def _line_names() -> dict[str, str]:
+    try:
+        return tfl.line_names()
+    except Exception:  # noqa: BLE001  names are cosmetic
+        return {}
+
+
+def _short_name(name: str) -> str:
+    for tail in (" Rail Station", " Underground Station", " DLR Station"):
+        name = name.removesuffix(tail)
+    return name
+
+
+def _local_leg(dy, h, midnight: datetime, stops: dict[str, Stop], meta: dict) -> TransitLeg:
+    t = dy.trips[h.trip]
+    calls = [(sid, _at(midnight, a), _at(midnight, d), c) for sid, a, d, c in zip(t.stops, t.arr, t.dep, t.is_call)]
+    ride = [stops[t.stops[k]] for k in range(h.board, h.alight + 1) if t.is_call[k] and t.stops[k] in stops]
+    last_call = next(t.stops[k] for k in range(len(t.stops) - 1, -1, -1) if t.is_call[k])
+    detail = {"train_uid": t.uid, "stp_indicator": t.stp, "headcode": t.headcode, "schedule_valid": list(t.valid),
+              "cif_sequence": meta.get("sequence"), "extract": meta.get("extract_timestamp"),
+              "platform": t.platform[h.board], "board_naptan": ride[0].id, "alight_naptan": ride[-1].id}
+    if dy.estimated_from:
+        detail["estimated_from"] = dy.estimated_from.isoformat()
+    return TransitLeg(
+        mode=t.mode, line_id=t.line, line_name=_line_names().get(t.line, t.line.replace("-", " ").title()),
+        direction=_short_name(stops[last_call].name) if last_call in stops else "",
+        board=ride[0], alight=ride[-1], stops=ride,
+        depart=_at(midnight, t.dep[h.board]), arrive=_at(midnight, t.arr[h.alight]),
+        service_ref=t.uid, provenance=Provenance("nr-schedule", meta.get("extract_timestamp", ""), detail),
+        estimated=dy.estimated_from is not None, calls=calls)

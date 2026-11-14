@@ -91,6 +91,10 @@ class TransitLeg:
     disrupted: bool = False
     geometry: list[tuple[float, float]] = field(default_factory=list)  # (lat, lon) track
     estimated: bool = False  # times inferred from a reference day's timetable, not the requested day
+    # The train's whole run when the source has it (local timetable): (stop id, arrive,
+    # depart, calls_here). Lets rules anchored at a station outside the rider's leg use
+    # the train's real time there instead of a guess.
+    calls: list[tuple[str, datetime, datetime, bool]] | None = None
 
 
 @dataclass

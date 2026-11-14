@@ -109,6 +109,17 @@ def _line_modes() -> dict[str, str]:
     return out
 
 
+@lru_cache(maxsize=1)
+def line_names() -> dict[str, str]:
+    """Display name per line id ('elizabeth' -> 'Elizabeth line')."""
+    out = {}
+    for mode in RAIL_MODES:
+        lines, _ = get_json(_url(f"/Line/Mode/{mode}"))
+        for line in lines if isinstance(lines, list) else []:
+            out[line["id"]] = line.get("name") or line["id"]
+    return out
+
+
 def line_mode(line_id: str) -> str | None:
     """TfL mode for a line id (e.g. 'mildmay' -> 'overground')."""
     return _line_modes().get(line_id)
