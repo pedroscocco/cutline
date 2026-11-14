@@ -170,7 +170,7 @@ export function Route({ option: o, from, to, rideApp, onBack }: { option: Option
             );
           })}
           <Step time={hhmm(o.arrive)} gut="end"><Text style={[type.labelL, { color: t.ink }]}>Arrive at {short(to.label)}</Text></Step>
-          <Text style={[type.bodyS, { color: t.ink2, marginTop: 10 }]}>Cycle routes © OpenStreetMap contributors. Timetables: TfL. Lifts and step-free access don’t mean bikes are allowed.</Text>
+          <Text style={[type.bodyS, { color: t.ink2, marginTop: 10 }]}>Cycle routes © OpenStreetMap contributors. Timetables: Network Rail and TfL. Lifts and step-free access don’t mean bikes are allowed.</Text>
         </Animated.View>
         </View>
       </ScrollView>
