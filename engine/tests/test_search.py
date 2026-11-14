@@ -266,3 +266,16 @@ def test_live_prediction_matches_the_train_and_flags_a_delay(fake):
              {"lineId": "mildmay", "destinationNaptanId": "910GHACKNYC", "expectedArrival": utc("11:14")},
              {"lineId": "mildmay", "destinationNaptanId": "910GHACKNYC", "expectedArrival": utc("11:40")}]
     assert _match_prediction(l, preds)["expectedArrival"] == utc("11:14")
+
+
+def test_a_missing_prediction_warns_only_when_the_feed_skips_the_train(fake):
+    from cutline.search import _skipped_by_feed
+    l = leg("overground", "mildmay", MILDMAY, "11:10", "11:17")
+    l.calls = [(s.id, l.depart, l.depart, True) for s in l.stops]
+    utc = lambda hm: f"2026-11-04T{hm}:00Z"
+    # Only an earlier train is predicted: the feed may not reach this far, so no warning.
+    assert not _skipped_by_feed(l, [{"lineId": "mildmay", "destinationNaptanId": "910GHACKNYC", "expectedArrival": utc("10:55")}])
+    # A later train the same way is predicted but this one is not: it may not run.
+    assert _skipped_by_feed(l, [{"lineId": "mildmay", "destinationNaptanId": "910GHACKNYC", "expectedArrival": utc("11:25")}])
+    # A later train the other way says nothing about this one.
+    assert not _skipped_by_feed(l, [{"lineId": "mildmay", "destinationNaptanId": "910GRICHMND", "expectedArrival": utc("11:25")}])

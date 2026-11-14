@@ -657,8 +657,11 @@ class Planner:
                     return
                 p = _match_prediction(l, preds)
                 if p is None:
-                    if _mins(l.depart - now) <= 20:
-                        msg = f"{l.line_name} {_fmt(l.depart)}: no live prediction yet at {_short_name(l.board.name)}"
+                    # TfL's feed is often thin for the Overground. Warn only when it predicts a
+                    # later train the same way but skips this one; otherwise just show no live line.
+                    if _skipped_by_feed(l, preds):
+                        msg = (f"{l.line_name} {_fmt(l.depart)} is missing from TfL's live times at "
+                               f"{_short_name(l.board.name)}; it may not run")
                         if msg not in c.warnings:
                             c.warnings.append(msg)
                     continue
@@ -757,14 +760,34 @@ def _norm_station(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", n).strip()
 
 
-def _match_prediction(l: TransitLeg, preds: list[dict]) -> dict | None:
-    """The live prediction for this train: same line, heading to a stop the train
-    still calls at, expected closest to the timetable (-5 to +20 min)."""
-    onward = None
+def _onward(l: TransitLeg) -> set[str] | None:
     if l.calls:
         ids = [c[0] for c in l.calls]
         if l.board.id in ids:
-            onward = set(ids[ids.index(l.board.id) + 1:])
+            return set(ids[ids.index(l.board.id) + 1:])
+    return None
+
+
+def _skipped_by_feed(l: TransitLeg, preds: list[dict]) -> bool:
+    """True when the feed predicts a later train on this line heading the same way,
+    so this train's absence means something (not just a gap in TfL's coverage)."""
+    onward = _onward(l)
+    for p in preds:
+        if p.get("lineId") != l.line_id or (onward is not None and p.get("destinationNaptanId") not in onward):
+            continue
+        try:
+            exp = datetime.fromisoformat(p["expectedArrival"].replace("Z", "+00:00"))
+        except (KeyError, ValueError):
+            continue
+        if 5 < _mins(exp - l.depart) <= 60:
+            return True
+    return False
+
+
+def _match_prediction(l: TransitLeg, preds: list[dict]) -> dict | None:
+    """The live prediction for this train: same line, heading to a stop the train
+    still calls at, expected closest to the timetable (-5 to +20 min)."""
+    onward = _onward(l)
     best, best_gap = None, None
     for p in preds:
         if p.get("lineId") != l.line_id:
