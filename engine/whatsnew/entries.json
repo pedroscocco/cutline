@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-11-15-cutline-as-a-real-app",
+      "date": "2026-11-15",
+      "title": "Cutline as a real app",
+      "points": [
+        "Install Cutline from a link: no more Expo Go.",
+        "It updates itself. New changes download in the background and apply when you next open the app.",
+        "Maps and plans come from your Mac mini over a secure Tailscale connection."
+      ],
+      "image": "standalone-app.jpg"
+    },
+    {
       "id": "2026-11-15-whats-new",
       "date": "2026-11-15",
       "title": "What’s new, after every update",
@@ -10,7 +21,9 @@
         "When a change fixes something you reported, your report is shown with it."
       ],
       "image": "whats-new.jpg",
-      "reports": ["mwho9405-8q4pq6ti04"]
+      "reports": [
+        "mwho9405-8q4pq6ti04"
+      ]
     },
     {
       "id": "2026-11-15-nearest-station",
@@ -22,7 +35,9 @@
         "No more riding to one station to take a train back to another you could reach as fast."
       ],
       "image": "nearest-station.jpg",
-      "reports": ["mwhknoji-1qe5ere2xjg"]
+      "reports": [
+        "mwhknoji-1qe5ere2xjg"
+      ]
     },
     {
       "id": "2026-11-15-change-ends",
@@ -33,7 +48,9 @@
         "Change where you start or where you’re going, or swap them. Cutline plans again straight away."
       ],
       "image": "change-ends.jpg",
-      "reports": ["mwh3ag80-qp20lfcosc8"]
+      "reports": [
+        "mwh3ag80-qp20lfcosc8"
+      ]
     },
     {
       "id": "2026-11-14-live-national-rail",
