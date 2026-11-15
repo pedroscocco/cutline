@@ -1,6 +1,19 @@
 {
   "entries": [
     {
+      "id": "2026-11-15-a-clearer-dark-map",
+      "date": "2026-11-15",
+      "title": "A clearer dark map",
+      "points": [
+        "The empty grey boxes on the dark map are gone. They were road-number signs drawn without their numbers.",
+        "Road-number signs are hidden on route maps, so nothing sits on top of your route."
+      ],
+      "image": "dark-map.jpg",
+      "reports": [
+        "mwi6usae-wm75m3p5ucp"
+      ]
+    },
+    {
       "id": "2026-11-15-cutline-as-a-real-app",
       "date": "2026-11-15",
       "title": "Cutline as a real app",
