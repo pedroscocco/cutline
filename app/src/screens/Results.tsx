@@ -212,12 +212,16 @@ const Card = memo(function Card({ o, axis, preference, top, sameTrain, wayForwar
   );
 });
 
-export function Results({ title, sub, plan, error, loading, preference, onPreference, onBack, onTime, onOpen, onRetry, nowM, planningNow }: {
+export function Results({ title, sub, plan, error, loading, preference, onPreference, onBack, onTime, onOpen, onRetry, nowM, planningNow, trip: ends }: {
   title: string; sub: string; plan: PlanResponse | null; error: string | null; loading: boolean; preference: Preference;
   onPreference: (p: Preference) => void; onBack: () => void; onTime: () => void; onOpen: (o: Option) => void; onRetry: () => void;
   nowM?: number; planningNow: boolean;
+  /** The trip's ends, editable from the title: each change plans again. */
+  trip: { from: string; to: string; onPickFrom: () => void; onPickTo: () => void; onSwap: () => void };
 }) {
   const t = useT();
+  const [editing, setEditing] = useState(false);
+  const edit = (f: () => void) => () => { setEditing(false); f(); };
   const insets = useSafeAreaInsets();
   const clockNow = useNow();
   const now = planningNow ? clockNow : null;
@@ -284,7 +288,31 @@ export function Results({ title, sub, plan, error, loading, preference, onPrefer
   const picker = <PreferenceBar value={preference} onChange={onPreference} bottom={insets.bottom} />;
   return (
     <View style={{ flex: 1, paddingTop: insets.top }}>
-      <AppBar title={title} sub={sub} onBack={onBack} action={<IconButton name="schedule" label="Change time" onPress={onTime} />} />
+      <AppBar title={title} sub={sub} onBack={onBack} action={<IconButton name="schedule" label="Change time" onPress={onTime} />}
+        onTitle={() => { trail(editing ? 'trip_edit_closed' : 'trip_edit_open'); setEditing((e) => !e); }} titleOpen={editing}
+        titleLabel={`${title}. Change start or destination`} />
+      {editing && (
+        <View style={[st.ends, { borderColor: t.rule }]}>
+          <View style={{ flex: 1 }}>
+            <Pressable onPress={edit(ends.onPickFrom)} accessibilityRole="button" accessibilityLabel={`Start: ${ends.from}. Change`} style={st.end}>
+              <Icon name="trip-origin" size={20} color={t.ink2} />
+              <View style={{ flex: 1 }}>
+                <Text style={[type.bodyS, { color: t.ink2 }]}>From</Text>
+                <Text style={[type.labelL, { color: t.ink }]} numberOfLines={1}>{ends.from}</Text>
+              </View>
+            </Pressable>
+            <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: t.rule, marginLeft: 44 }} />
+            <Pressable onPress={edit(ends.onPickTo)} accessibilityRole="button" accessibilityLabel={`Destination: ${ends.to}. Change`} style={st.end}>
+              <Icon name="place" size={20} color={t.ink2} />
+              <View style={{ flex: 1 }}>
+                <Text style={[type.bodyS, { color: t.ink2 }]}>To</Text>
+                <Text style={[type.labelL, { color: t.ink }]} numberOfLines={1}>{ends.to}</Text>
+              </View>
+            </Pressable>
+          </View>
+          <IconButton name="swap-vert" label="Swap start and destination" onPress={edit(ends.onSwap)} />
+        </View>
+      )}
       {!list.length && (
         <View style={[st.center, { paddingBottom: 80 + insets.bottom }]}>
           {error ? (
@@ -348,6 +376,8 @@ export function Results({ title, sub, plan, error, loading, preference, onPrefer
 }
 
 const st = StyleSheet.create({
+  ends: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginBottom: 8, paddingLeft: 4, borderWidth: StyleSheet.hairlineWidth, borderRadius: 14 },
+  end: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 8 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 },
   summary: { marginHorizontal: 16, marginTop: 2 },
   card: { marginHorizontal: 16, marginTop: 8, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14, borderRadius: 16 },

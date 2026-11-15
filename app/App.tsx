@@ -260,10 +260,15 @@ function Main() {
       {stack.includes('results') && (
         // Stays visible under the route, so the route can fade in over it.
         <Layer on={screen === 'results' || screen === 'route'}>
-          <Results title={`${from?.label === 'Current location' ? 'Here' : short(from?.label ?? 'Start')} to ${to ? short(to.label) : ''}`} sub={sub} plan={plan} error={error}
+          <Results title={`${from?.label === 'Current location' ? 'Here' : short(from?.label ?? 'Start')} to ${to ? (to.label === 'Current location' ? 'here' : short(to.label)) : ''}`} sub={sub} plan={plan} error={error}
             loading={loading || (locating && !from)} preference={settings.preference} onPreference={(p) => update({ preference: p })}
             onBack={pop} onTime={() => setSheet(true)} onRetry={async () => { if (!(await locate())) refresh(); }} nowM={nowForAxis} planningNow={when === null}
-            onOpen={(o) => { setRoute(o); push('route'); }} />
+            onOpen={(o) => { setRoute(o); push('route'); }}
+            trip={{
+              from: from ? (from.label === 'Current location' ? 'Current location' : from.label) : 'Choose a start',
+              to: to?.label ?? '', onPickFrom: () => openSearch('from'), onPickTo: () => openSearch('to'),
+              onSwap: () => { if (!from || !to) return; trail('trip_swapped'); setFrom(to); setTo(from); },
+            }} />
         </Layer>
       )}
       {stack.includes('route') && route && from && to && (

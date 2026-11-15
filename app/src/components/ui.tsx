@@ -20,15 +20,28 @@ export function IconButton({ name, label, onPress, color }: { name: IconName; la
   );
 }
 
-export function AppBar({ title, sub, onBack, action }: { title: string; sub?: string; onBack: () => void; action?: ReactNode }) {
+export function AppBar({ title, sub, onBack, action, onTitle, titleOpen, titleLabel }: {
+  title: string; sub?: string; onBack: () => void; action?: ReactNode;
+  /** Makes the title a button, with a chevron showing whether what it opens is open. */
+  onTitle?: () => void; titleOpen?: boolean; titleLabel?: string;
+}) {
   const t = useT();
+  const text = (
+    <View style={{ flex: 1 }}>
+      <Text style={[type.labelL, { color: t.ink }]} numberOfLines={1}>{title}</Text>
+      {!!sub && <Text style={[type.bodyS, { color: t.ink2 }]} numberOfLines={1}>{sub}</Text>}
+    </View>
+  );
   return (
     <View style={s.bar}>
       <IconButton name="arrow-back" label="Back" onPress={onBack} />
-      <View style={{ flex: 1, paddingLeft: 4 }}>
-        <Text style={[type.labelL, { color: t.ink }]} numberOfLines={1}>{title}</Text>
-        {!!sub && <Text style={[type.bodyS, { color: t.ink2 }]} numberOfLines={1}>{sub}</Text>}
-      </View>
+      {onTitle ? (
+        <Pressable onPress={onTitle} accessibilityRole="button" accessibilityLabel={titleLabel ?? title}
+          accessibilityState={{ expanded: !!titleOpen }} style={s.title} android_ripple={{ color: t.rule }}>
+          {text}
+          <Icon name={titleOpen ? 'expand-less' : 'expand-more'} size={22} color={t.ink2} />
+        </Pressable>
+      ) : <View style={{ flex: 1, paddingLeft: 4 }}>{text}</View>}
       {action}
     </View>
   );
@@ -116,6 +129,7 @@ const s = StyleSheet.create({
   warn: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
   ib: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   bar: { flexDirection: 'row', alignItems: 'center', minHeight: 64, paddingHorizontal: 4 },
+  title: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 56, paddingLeft: 4, paddingRight: 8, borderRadius: 12 },
   chip: { minHeight: 48, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 8, borderWidth: 1.5 },
   btn: { height: 58, borderRadius: 29, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
 });
