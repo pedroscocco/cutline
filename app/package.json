@@ -39,8 +39,8 @@
     "test:diagnostics": "node scripts/test-diagnostics.cjs",
     "test:lines": "node --experimental-strip-types --no-warnings scripts/test-lines.mjs",
     "audit:motion": "python3 scripts/motion-audit.py",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
     "web": "expo start --web"
   },
   "private": true

@@ -11,6 +11,8 @@ Routes
     GET  /v1/places/resolve         coordinates for a place_id
     GET  /v1/reports/{id}/{name}.jpg  a report's screenshot (screen or marked)
     GET  /v1/whats-new/{name}       an image for a What's new entry
+    GET  /v1/app-updates/manifest   over-the-air update for the standalone app (Expo Updates v1)
+    GET  /v1/app-updates/cutline.apk  the newest standalone APK, to install on a phone
     GET  /v1/ops                    every capability with its JSON schema
     POST /v1/ops/{name}             call any capability with a JSON body
     POST /auth/pair                 {"code": "...", "client_name": "..."} -> token (single use)
@@ -39,7 +41,7 @@ from typing import Literal
 import anyio
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import BaseModel, Field, ValidationError
 
@@ -114,7 +116,7 @@ async def request_log(request: Request, call_next):
         ms = (time.monotonic() - started) * 1000
         matched = request.scope.get("route")
         if matched is not None:
-            route = matched.path
+            route = re.sub(r":\w+}", "}", matched.path)  # {rel:path} -> {rel}
         is_diagnostics = request.url.path.startswith("/v1/ops/diagnostic") or request.url.path in (
             "/v1/ops/record_diagnostics", "/v1/ops/report_feedback")
         if request.url.path.startswith("/v1/") and not is_diagnostics:
@@ -234,6 +236,48 @@ def whats_new_image(name: str) -> FileResponse:
         raise HTTPException(404, str(e)) from e
     return FileResponse(path, media_type="image/png" if name.endswith(".png") else "image/jpeg",
                         headers={"cache-control": "public, max-age=86400"})
+
+
+@app.get("/v1/app-updates/manifest")
+def app_update_manifest(request: Request) -> Response:
+    """Expo Updates protocol v1. 204 when nothing is published for this runtime version."""
+    from . import appupdates
+    h = request.headers
+    if h.get("expo-protocol-version", "1") != "1":
+        raise HTTPException(400, "Unsupported protocol version.")
+    runtime, platform = h.get("expo-runtime-version", ""), h.get("expo-platform", "")
+    if platform not in ("android", "ios") or not runtime:
+        raise HTTPException(400, "Send expo-platform and expo-runtime-version.")
+    host = h.get("x-forwarded-host") or h.get("host", "")
+    base = f"{h.get('x-forwarded-proto', request.url.scheme)}://{host}"
+    common = {"expo-protocol-version": "1", "expo-sfv-version": "0", "cache-control": "private, max-age=0"}
+    m = appupdates.manifest(runtime, platform, base)
+    if m is None:
+        return Response(status_code=204, headers=common)
+    if h.get("expo-current-update-id") == m["id"]:
+        body, ctype = appupdates.multipart({"directive": {"type": "noUpdateAvailable"}})
+    else:
+        body, ctype = appupdates.multipart({"manifest": m, "extensions": {"assetRequestHeaders": {}}})
+    return Response(body, media_type=ctype, headers=common)
+
+
+@app.get("/v1/app-updates/cutline.apk")
+def app_apk() -> FileResponse:
+    from . import appupdates
+    if not appupdates.APK.exists():
+        raise HTTPException(404, "No APK built yet.")
+    return FileResponse(appupdates.APK, media_type="application/vnd.android.package-archive",
+                        filename="cutline.apk", headers={"cache-control": "no-store"})
+
+
+@app.get("/v1/app-updates/{runtime}/{update}/{rel:path}")
+def app_update_asset(runtime: str, update: str, rel: str) -> FileResponse:
+    from . import appupdates
+    try:
+        path = appupdates.asset_path(runtime, update, rel)
+    except appupdates.UpdateError as e:
+        raise HTTPException(404, str(e)) from e
+    return FileResponse(path, headers={"cache-control": "public, max-age=31536000, immutable"})
 
 
 @app.get("/v1/reports/{report_id}/{name}.jpg")

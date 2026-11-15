@@ -5,11 +5,25 @@ engine API in [`../engine`](../engine/README.md). See
 [ADR 0003](../docs/decisions/0003-mvp-stack.md) for the stack and planning
 semantics.
 
+## Install it on your phone (standalone APK)
+
+With Tailscale on, open
+`https://pedros-mac-mini.tailda9556.ts.net:8788/v1/app-updates/cutline.apk` on the phone
+and install it (allow installs from the browser once). The app talks to the engine over
+Tailscale HTTPS and updates itself: it checks the Mac mini when it launches and whenever it
+returns to the front, and reloads into a newer update ([ADR 0011](../docs/decisions/0011-standalone-app-and-updates.md)).
+
+- Ship a JavaScript change: `cd ../engine && uv run cutline ops call publish_app_update --json '{"message": "..."}'`.
+- Ship a native change (new native library, plugin, Expo upgrade): `scripts/build-apk.sh`,
+  then install the APK from the link again. `app_updates` lists what is published.
+- Secrets stay out of git: the Maps key is `GOOGLE_MAPS_ANDROID_API_KEY` in `.env.local`,
+  and the signing key is `~/.cutline/android/cutline-release.jks` (password in the Keychain).
+
 ## Use it on your phone (Expo Go over Tailscale)
 
 1. The services run on the Mac mini and start at login, installed by
    `../engine/scripts/install-launchd.sh`. That includes Metro, on the Tailscale
-   IP, pointing the app at `http://<tailscale-ip>:8787`.
+   IP, pointing the app at the engine's Tailscale HTTPS address.
 2. On the phone, with Tailscale on, open Expo Go and enter
    `exp://100.99.26.117:8081`.
 3. Metro serves a production bundle in CI mode, with no live reload. After changing

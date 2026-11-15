@@ -59,9 +59,12 @@ specific bicycle, service, direction, stations and time.
 
 Phase 5 backlog, in rough priority order:
 
-1. Standalone Android build: switch the map to MapLibre with free OSM vector
-   tiles (or add a Google Maps Android key) and build an APK, so the phone no
-   longer needs Metro/Expo Go.
+1. Standalone Android app ([ADR 0011](docs/decisions/0011-standalone-app-and-updates.md)):
+   the APK is installed from `https://pedros-mac-mini.tailda9556.ts.net:8788/v1/app-updates/cutline.apk`
+   and updates over the air from the engine. **After an app change, publish it:**
+   `cutline ops call publish_app_update --json '{"message": "..."}'`. A native change
+   (new native library, plugin, Expo upgrade) needs `app/scripts/build-apk.sh` and a reinstall.
+   Next: retire the Expo Go phone proxy once the owner has moved to the APK.
 2. Keep the local timetable fresh ([ADR 0010](docs/decisions/0010-local-timetable-layers.md)).
    Plans use Network Rail's schedule (NWR Schedule, Rail Data Marketplace) and TfL's
    Tube timetables; `cutline timetable build` rebuilds them, and `timetable_status`
@@ -102,8 +105,11 @@ It is built in the Expo app and `DESIGN.md` records it. Finish-review captures l
 
 Engine: `cd engine && uv run pytest`, then `uv run cutline bench` for routing changes. App: `cd app && npx tsc --noEmit && npx expo lint`.
 Also `npm run test:lines`, and `npm run audit:motion -- <label>` for motion and loading.
-The app is served by the `com.cutline.metro` launchd service in CI mode, so restart it
-after app changes (`launchctl kickstart -k gui/$(id -u)/com.cutline.metro`) and reopen Expo Go.
+The phone runs the standalone APK, so publish app changes with `publish_app_update`. Expo Go
+still works through the `com.cutline.metro` launchd service in CI mode: restart it after app
+changes (`launchctl kickstart -k gui/$(id -u)/com.cutline.metro`) and reopen Expo Go.
+The engine is at `https://pedros-mac-mini.tailda9556.ts.net:8788` (Tailscale serve) and
+`http://100.99.26.117:8787`.
 Before trusting a test, confirm the app is running the new bundle
 ([ADR 0007](docs/decisions/0007-motion-and-data.md)).
 Drive the Android emulator with `agent-device` (see `app/README.md`).

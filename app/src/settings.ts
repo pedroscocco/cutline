@@ -22,8 +22,9 @@ export interface Settings {
   whatsNewSeen: string | null;
 }
 
-// Mac mini on the tailnet. Override in Settings (e.g. http://10.0.2.2:8787 in the emulator).
-export const DEFAULT_SERVER = process.env.EXPO_PUBLIC_API_URL ?? 'http://100.99.26.117:8787';
+// Mac mini on the tailnet, over Tailscale HTTPS. Override in Settings (e.g. http://10.0.2.2:8787
+// in the emulator under Expo Go; release builds only allow HTTPS).
+export const DEFAULT_SERVER = process.env.EXPO_PUBLIC_API_URL ?? 'https://pedros-mac-mini.tailda9556.ts.net:8788';
 
 const DEFAULTS: Settings = {
   serverUrl: DEFAULT_SERVER,
