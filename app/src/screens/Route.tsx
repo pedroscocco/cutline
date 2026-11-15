@@ -14,9 +14,11 @@ import { RIDE_APPS, type RideApp } from '../settings';
 import { statusWords } from './Results';
 
 // Muted basemaps so the route is the only colour on the map.
-const hide = [{ featureType: 'poi', stylers: [{ visibility: 'off' }] }, { featureType: 'transit', stylers: [{ visibility: 'off' }] }];
+// Road-number shields (A41, M1…) sit on top of the route and add nothing to it.
+const hide = [{ featureType: 'poi', stylers: [{ visibility: 'off' }] }, { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+  { featureType: 'road', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] }];
 const STEEL_STYLE = [{ stylers: [{ saturation: -80 }] }, ...hide, { featureType: 'water', stylers: [{ color: '#BCCBD8' }] }, { featureType: 'landscape', stylers: [{ color: '#E6E9EC' }] }];
-const NIGHT_STYLE = [{ elementType: 'geometry', stylers: [{ color: '#20242A' }] }, { elementType: 'labels.text.fill', stylers: [{ color: '#BDC3CB' }] }, { elementType: 'labels.text.stroke', stylers: [{ color: '#20242A' }] }, { featureType: 'road', stylers: [{ color: '#383D45' }] }, ...hide, { featureType: 'water', stylers: [{ color: '#111C26' }] }];
+const NIGHT_STYLE = [{ elementType: 'geometry', stylers: [{ color: '#20242A' }] }, { elementType: 'labels.text.fill', stylers: [{ color: '#BDC3CB' }] }, { elementType: 'labels.text.stroke', stylers: [{ color: '#20242A' }] }, { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#383D45' }] }, ...hide, { featureType: 'water', stylers: [{ color: '#111C26' }] }];
 
 const facts = (l: StationLeg) => {
   const f = l.facilities?.facts;
