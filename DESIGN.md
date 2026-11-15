@@ -284,6 +284,9 @@ A vertical gutter of time, line and detail columns (64px, 28px, flexible): a dot
 ### Bottom sheet
 Plan ahead: white, 28px top radius, 36px grab handle, a day strip where each day shows its cuts as a miniature line, a scrubbable line with a 28px Act Indigo thumb.
 
+### What's new sheet
+The same bottom sheet over the scrim. "What's new" in Archivo with the date and "2 of 5" beneath, a 2:1 image in an 18px ruled frame (a cropped screenshot of the change, or the Cutline mark on the ground), the title in Archivo, short bullets in Roboto, and, when the change fixes the rider's own report, a ruled row with an indigo check, "You reported this on … Fixed." and their words. Footer: earlier and later arrows, then a "Got it" primary pill. It opens by itself once per new entry; Settings › About reopens it.
+
 ### Signature motion
 Opening a route crossfades: the route fades in over the list (220ms), then its journey line swings 90 degrees into the vertical spine (320ms) and the steps fade in over it (140ms). Back fades the route out (160ms) to the list at the same scroll position. Nothing grows: a growing surface showed as a black frame on the dark ground (owner report, 2026-11-07). The moving line is always the real journey line in its real forms, never a stand-in bar, so motion can't overstate permission. With Remove animations on, both are an instant cut. Both run on the UI thread. Verified on the emulator; not yet judged on real hardware.
 

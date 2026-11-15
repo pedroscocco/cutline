@@ -66,6 +66,15 @@ uv run cutline ops call get_report --json '{"report_id":"<id>"}'
 uv run cutline ops call update_report --json '{"report_id":"<id>","status":"done","resolution":"Fixed in abc123"}'
 ```
 
+After a fix the rider can see, add a What's new entry naming the reports it resolves.
+The app shows it once, with the rider's own words and "Fixed". Put a cropped emulator
+screenshot (2:1, 720×360 JPEG) in `engine/whatsnew/` first, or leave the image out to
+show the Cutline mark:
+
+```sh
+uv run cutline ops call add_whats_new --json '{"title":"Change the start from results","points":["Tap the trip title."],"report_ids":["<id>"],"image":"change-ends.jpg"}'
+```
+
 `get_report` joins the report to its evidence: `image_files` (local paths and URLs for
 `screen` and `marked`), `actions` (what the rider did, oldest first), `diagnostics`
 (this phone session plus the engine's side of the same request ids) and `server_log`

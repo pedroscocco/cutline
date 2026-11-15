@@ -88,6 +88,9 @@ Phase 5 backlog, in rough priority order:
 
 Reports filed from the app are in `list_reports`. Check new ones when starting work, and
 close them with `update_report` ([how](docs/development/diagnostics.md#in-app-reports)).
+After every change the rider can see, add a What's new entry (`add_whats_new`, with the
+report ids it resolves and a cropped screenshot in `engine/whatsnew/`). The app shows
+the newest entry once, so the rider learns what changed and that their report was fixed.
 A 5-minute heartbeat posts new ones to the working thread
 ([report heartbeat](docs/development/diagnostics.md#report-heartbeat)).
 

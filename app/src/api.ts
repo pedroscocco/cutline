@@ -181,6 +181,12 @@ export interface BikeWindows {
 
 export interface LineStatus { severity: number; status: string; reason?: string | null }
 
+export interface WhatsNewEntry {
+  id: string; date: string; title: string; points: string[]; image_url: string | null;
+  /** In-app reports this change resolves: the rider's words and where they stand. */
+  reports: { id: string; filed: string; note: string; status: string; resolution?: string | null }[];
+}
+
 export const api = {
   op: <T,>(base: string, name: string, args: object, timeoutMs = 15000) =>
     call<T>(base, `/v1/ops/${name}`, {
@@ -205,6 +211,7 @@ export const api = {
       body: JSON.stringify(req),
     }, 15000),
   planJob: (base: string, id: string) => call<PlanResponse>(base, `/v1/plan/job/${id}`, undefined, 10000),
+  whatsNew: (base: string) => api.op<{ latest: string | null; entries: WhatsNewEntry[] }>(base, 'whats_new', { limit: 20 }),
   submitReport: (base: string, report: object) => api.op<{ id: string }>(base, 'submit_report', report, 30000),
   plan: (base: string, req: PlanRequest) =>
     call<PlanResponse>(base, '/v1/plan', {

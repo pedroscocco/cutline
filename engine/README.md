@@ -86,6 +86,7 @@ reproducible and fast. Delete that folder to fetch fresh data.
 | `cutline/search.py` | Planner: local search over all station pairs, TfL backup pairs, ranking, planned/live overlays |
 | `cutline/benchmark.py`, `benchmarks/trips.json` | Routing benchmark of rider-reported trips (`uv run cutline bench`) |
 | `cutline/report.py` | Rider-facing explanation + audit lines |
+| `cutline/whatsnew.py`, `whatsnew/` | What's new entries and images, joined to the reports they resolve (`whats_new`, `add_whats_new`) |
 | `scenarios.json` | 15 London scenarios |
 | `results/` | Latest scenario and benchmark output (`*.md` committed; `*.json` regenerated locally) |
 

@@ -43,6 +43,14 @@ export function useBikeWindows(base: string, day: Date) {
   });
 }
 
+export function useWhatsNew(base: string) {
+  return useQuery({
+    queryKey: ['whats-new', base],
+    queryFn: () => api.whatsNew(base),
+    staleTime: 10 * 60 * 1000,
+  });
+}
+
 export function useLineStatus(base: string, lines: string[]) {
   return useQuery({
     queryKey: ['line-status', base, lines],

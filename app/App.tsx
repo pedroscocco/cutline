@@ -13,7 +13,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { captureScreen } from 'react-native-view-shot';
 
 import type { Option, Place, PlanRequest } from './src/api';
-import { persistOptions, queryClient, usePlan } from './src/query';
+import { persistOptions, queryClient, usePlan, useWhatsNew } from './src/query';
 import { useLatestBuild } from './src/freshness';
 import { asPlace, type Draft, type PlaceIcon, type SavedPlace, usePlaceEdits, useSavedPlaces } from './src/places';
 import { type Capture, ReportSheet } from './src/report/ReportSheet';
@@ -23,6 +23,7 @@ import { Home } from './src/screens/Home';
 import { PlaceEditor } from './src/screens/PlaceEditor';
 import { PlanSheet } from './src/screens/PlanSheet';
 import { Results } from './src/screens/Results';
+import { WhatsNew } from './src/screens/WhatsNew';
 import { Route } from './src/screens/Route';
 import { Search } from './src/screens/Search';
 import { SettingsScreen } from './src/screens/SettingsScreen';
@@ -92,6 +93,14 @@ function Main() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [sheet, setSheet] = useState(false);
   const [report, setReport] = useState<Capture | null>(null);
+  // What's new: opens by itself once per new entry, and from Settings any time.
+  const news = useWhatsNew(settings.serverUrl);
+  const [newsOpen, setNewsOpen] = useState(false);
+  const latestNews = news.data?.latest ?? null;
+  useEffect(() => {
+    if (loaded && latestNews && latestNews !== settings.whatsNewSeen) { setNewsOpen(true); trail('whats_new_shown', latestNews); }
+  }, [loaded, latestNews]); // eslint-disable-line react-hooks/exhaustive-deps
+  const closeNews = () => { setNewsOpen(false); if (latestNews) update({ whatsNewSeen: latestNews }); };
 
   // Where the rider is now. A recent fix answers fast; a fresh one follows and wins if the
   // rider has moved. Runs at launch, on return to the app, on every new plan and on pull
@@ -151,13 +160,14 @@ function Main() {
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (newsOpen) { closeNews(); return true; }
       if (draft && screen !== 'search') { setDraft(null); return true; }
       if (sheet) { setSheet(false); return true; }
       if (stack.length > 1) { pop(); return true; }
       return false;
     });
     return () => sub.remove();
-  }, [sheet, stack, pop, draft, screen]);
+  }, [sheet, stack, pop, draft, screen, newsOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const req = useMemo<PlanRequest | null>(() => (to && from && loaded ? {
     from, to, depart_at: when ? localIso(when) : null, preference: settings.preference,
@@ -283,7 +293,8 @@ function Main() {
         </Layer>
       )}
       {stack.includes('settings') && (
-        <Layer on={screen === 'settings'}><SettingsScreen settings={settings} update={update} saved={places} onAddPlace={addPlace} onEditPlace={editPlace} onBack={pop} /></Layer>
+        <Layer on={screen === 'settings'}><SettingsScreen settings={settings} update={update} saved={places} onAddPlace={addPlace} onEditPlace={editPlace} onBack={pop}
+          onWhatsNew={news.data?.entries.length ? () => setNewsOpen(true) : undefined} /></Layer>
       )}
       {sheet && (
         <PlanSheet value={when} serverUrl={settings.serverUrl} onClose={() => setSheet(false)}
@@ -295,6 +306,7 @@ function Main() {
           onPickLocation={() => openSearch('place')} onSave={savePlace} onDelete={draft.id ? removePlace : undefined}
           onClose={() => { edits.save.reset(); edits.remove.reset(); setDraft(null); }} />
       )}
+      {newsOpen && !!news.data?.entries.length && <WhatsNew entries={news.data.entries} serverUrl={settings.serverUrl} onClose={closeNews} />}
       </View>
       {report && <ReportSheet capture={report} serverUrl={settings.serverUrl} onClose={closeReport} />}
     </View>

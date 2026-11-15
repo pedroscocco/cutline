@@ -10,6 +10,7 @@ Routes
     GET  /v1/plan/job/{id}          plan so far, with progress
     GET  /v1/places/resolve         coordinates for a place_id
     GET  /v1/reports/{id}/{name}.jpg  a report's screenshot (screen or marked)
+    GET  /v1/whats-new/{name}       an image for a What's new entry
     GET  /v1/ops                    every capability with its JSON schema
     POST /v1/ops/{name}             call any capability with a JSON body
     POST /auth/pair                 {"code": "...", "client_name": "..."} -> token (single use)
@@ -222,6 +223,17 @@ def plan_job(job_id: str) -> dict:
     if not job:
         raise HTTPException(404, "plan expired")
     return jobs.app_view(job)
+
+
+@app.get("/v1/whats-new/{name}")
+def whats_new_image(name: str) -> FileResponse:
+    from . import whatsnew
+    try:
+        path = whatsnew.image(name)
+    except whatsnew.WhatsNewError as e:
+        raise HTTPException(404, str(e)) from e
+    return FileResponse(path, media_type="image/png" if name.endswith(".png") else "image/jpeg",
+                        headers={"cache-control": "public, max-age=86400"})
 
 
 @app.get("/v1/reports/{report_id}/{name}.jpg")

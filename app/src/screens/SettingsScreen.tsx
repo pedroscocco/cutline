@@ -21,9 +21,9 @@ function H({ children }: { children: string }) {
   return <Text style={[type.title, st.h, { color: t.ink }]}>{children}</Text>;
 }
 
-export function SettingsScreen({ settings, update, saved, onAddPlace, onEditPlace, onBack }: {
+export function SettingsScreen({ settings, update, saved, onAddPlace, onEditPlace, onBack, onWhatsNew }: {
   settings: Settings; update: (p: Partial<Settings>) => void; saved: SavedPlace[];
-  onAddPlace: () => void; onEditPlace: (p: SavedPlace) => void; onBack: () => void;
+  onAddPlace: () => void; onEditPlace: (p: SavedPlace) => void; onBack: () => void; onWhatsNew?: () => void;
 }) {
   const t = useT();
   const insets = useSafeAreaInsets();
@@ -84,6 +84,7 @@ export function SettingsScreen({ settings, update, saved, onAddPlace, onEditPlac
         </View>
         {!!check && <Text style={[type.bodyS, { color: t.ink, marginTop: 8 }]}>{check}</Text>}
         <H>About</H>
+        {!!onWhatsNew && <View style={[st.row, { marginBottom: 10 }]}><Chip label="What’s new" icon="auto-awesome" onPress={onWhatsNew} /></View>}
         <Text style={[type.body, { color: t.ink }]} selectable>Cutline {app.expo.version}, build {buildId}</Text>
         {builtAt && <Text style={[type.bodyS, { color: t.ink2, marginTop: 4 }]}>Built {builtAt.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</Text>}
       </ScrollView>

@@ -18,6 +18,8 @@ export interface Settings {
   home: Place | null;
   work: Place | null;
   recents: Place[];
+  /** The newest What's new entry the rider has closed. */
+  whatsNewSeen: string | null;
 }
 
 // Mac mini on the tailnet. Override in Settings (e.g. http://10.0.2.2:8787 in the emulator).
@@ -34,6 +36,7 @@ const DEFAULTS: Settings = {
   home: null,
   work: null,
   recents: [],
+  whatsNewSeen: null,
 };
 
 const KEY = 'cutline.settings.v2';

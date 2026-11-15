@@ -54,3 +54,35 @@ def update_report(report_id: Annotated[str, Field(pattern=store.ID)],
                   resolution: Annotated[str | None, Field(max_length=2000, description="What was done about it.")] = None) -> dict:
     """Move a report through new, in_progress, done or wont_fix, with a note on what was done."""
     return _safely(store.update, report_id, status, resolution)
+
+
+# ------------------------------------------------------------------ what's new
+from .. import whatsnew  # noqa: E402
+
+
+@op("system", title="What's new in Cutline")
+def whats_new(limit: Annotated[int, Field(ge=1, le=50)] = 20) -> dict:
+    """Notes on recent changes, newest first, each with the in-app reports it resolves
+    (what the rider wrote and its status). ``latest`` is the newest entry's id: the app
+    shows it once when the id is new on the phone."""
+    return whatsnew.listing(limit)
+
+
+@op("system", title="Add a What's new entry", tags=["write"])
+def add_whats_new(
+    title: Annotated[str, Field(min_length=3, max_length=80, description="Short, in the rider's terms.")],
+    points: Annotated[list[Annotated[str, Field(max_length=200)]], Field(min_length=1, max_length=5,
+                      description="One to five short bullet points.")],
+    report_ids: Annotated[list[Annotated[str, Field(pattern=store.ID)]] | None,
+                          Field(description="In-app reports this change resolves.")] = None,
+    image: Annotated[str | None, Field(description="An image file already in engine/whatsnew/.")] = None,
+    date: Annotated[str | None, Field(pattern=r"^\d{4}-\d{2}-\d{2}$", description="Release date; default today.")] = None,
+) -> dict:
+    """Record a change the rider can see. Add one after every user-visible change,
+    naming the reports it fixes."""
+    from datetime import date as _date
+    try:
+        return whatsnew.add(title, points, image=image, report_ids=report_ids,
+                            when=_date.fromisoformat(date) if date else None)
+    except whatsnew.WhatsNewError as e:
+        raise ResolveError(str(e)) from e

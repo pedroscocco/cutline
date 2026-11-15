@@ -1,0 +1,60 @@
+{
+  "entries": [
+    {
+      "id": "2026-11-15-whats-new",
+      "date": "2026-11-15",
+      "title": "What’s new, after every update",
+      "points": [
+        "This note opens once after each update, then stays out of the way.",
+        "Use the arrows to look back at earlier changes. Settings › What’s new shows them any time.",
+        "When a change fixes something you reported, your report is shown with it."
+      ],
+      "image": "whats-new.jpg",
+      "reports": ["mwho9405-8q4pq6ti04"]
+    },
+    {
+      "id": "2026-11-15-nearest-station",
+      "date": "2026-11-15",
+      "title": "Each train from your nearest station",
+      "points": [
+        "A train that also stops nearer to you is offered from the nearer station, with less riding.",
+        "Later trains on the same route show as later departures on one card, not as extra cards.",
+        "No more riding to one station to take a train back to another you could reach as fast."
+      ],
+      "image": "nearest-station.jpg",
+      "reports": ["mwhknoji-1qe5ere2xjg"]
+    },
+    {
+      "id": "2026-11-15-change-ends",
+      "date": "2026-11-15",
+      "title": "Change start or destination from results",
+      "points": [
+        "Tap the trip title at the top of the results.",
+        "Change where you start or where you’re going, or swap them. Cutline plans again straight away."
+      ],
+      "image": "change-ends.jpg",
+      "reports": ["mwh3ag80-qp20lfcosc8"]
+    },
+    {
+      "id": "2026-11-14-live-national-rail",
+      "date": "2026-11-14",
+      "title": "Live times for every train",
+      "points": [
+        "Overground, Elizabeth line, Thameslink and Great Northern trains show their live time and platform, from National Rail.",
+        "A cancelled train moves to Not possible, with the reason.",
+        "No more “no live prediction” warnings when TfL’s own feed is patchy."
+      ],
+      "image": "live-trains.jpg"
+    },
+    {
+      "id": "2026-11-14-local-timetable",
+      "date": "2026-11-14",
+      "title": "Faster plans that find more trains",
+      "points": [
+        "Cutline now plans from National Rail and TfL timetables kept on its own server: well under a second, instead of several.",
+        "Every nearby station is searched, so routes like the Windrush from Whitechapel are no longer missed.",
+        "Bike rules use each train’s real time at central London stations."
+      ]
+    }
+  ]
+}
