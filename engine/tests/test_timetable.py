@@ -94,3 +94,27 @@ def test_train_time_at_an_anchor_after_the_rider_alights_is_exact(ev):
     l2 = _with_calls(leg("national-rail", "thameslink", ["910GMLHB", "910GHDON", "910GKNTSHTN"], "09:30", "09:46"),
                      [("910GMLHB", "09:30"), ("910GHDON", "09:34"), ("910GKNTSHTN", "09:46"), ("910GSTPXBOX", "09:51")])
     assert ev.evaluate(l2, BikeClass.CONVENTIONAL).decision == Decision.NOT_ALLOWED
+
+
+def test_a_train_found_from_a_farther_station_is_also_offered_from_the_nearer_one():
+    # Rider report 2026-11-15: the 09:50 was offered from Caledonian Road (14 min away)
+    # but not from Highbury & Islington (6 min), which it also calls at: the 70-minute
+    # window ran out sooner there.
+    early = _trip("E1", "mildmay", [("910GCLDNNRB", "09:26"), ("910GHGHI", "09:30"), ("910GHACKNYW", "09:40")])
+    late = _trip("L1", "mildmay", [("910GCLDNNRB", "09:50"), ("910GHGHI", "09:54"), ("910GHACKNYW", "10:04")])
+    dy = _day([early, late])
+    ready = {"910GHGHI": 8 * 60 + 40, "910GCLDNNRB": 8 * 60 + 41}
+    found = tt.find_journeys(dy, ready, {"910GHACKNYW"}, lambda t, s: True, window_min=70)
+    boards = {(dy.trips[j[0].trip].uid, dy.trips[j[0].trip].stops[j[0].board]) for j in found}
+    assert ("L1", "910GCLDNNRB") in boards and ("L1", "910GHGHI") in boards
+
+
+def test_no_change_at_a_station_the_rider_reaches_as_fast():
+    # Riding to Canonbury to take a train back to Highbury & Islington, which is no
+    # farther away, to change there: never useful.
+    back = _trip("W1", "windrush", [("910GCNNB", "09:20"), ("910GHGHI", "09:24")])
+    on = _trip("M1", "mildmay", [("910GHGHI", "09:30"), ("910GHACKNYW", "09:40")])
+    dy = _day([back, on])
+    ready = {"910GHGHI": 9 * 60 + 5, "910GCNNB": 9 * 60 + 8}
+    found = tt.find_journeys(dy, ready, {"910GHACKNYW"}, lambda t, s: True)
+    assert all(len(j) == 1 for j in found) and found

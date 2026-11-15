@@ -557,8 +557,8 @@ def find_journeys(dy: Day, ready: dict[str, float], dests: set[str], boardable, 
             for arr, h1 in arrivals:
                 t1 = trips[h1.trip]
                 for q, change in neighbours(p):
-                    if q == o:
-                        continue
+                    if q == o or ready.get(q, 1e9) <= ready[o]:
+                        continue  # riding straight to the change station is no slower
                     deps = dy.by_stop.get(q, [])
                     lo = arr + change
                     for dep, ti, pos in deps[bisect_left(deps, (lo, -1, -1)):]:
@@ -600,6 +600,24 @@ def find_journeys(dy: Day, ready: dict[str, float], dests: set[str], boardable, 
     for lst in found.values():
         kept = sorted((x for x in lst if id(x[1]) in keep_ids), key=lambda x: x[0])
         out += [h for _, h in kept[:per_route]]
+    # The same train boarded at the rider's other nearby stations. The search window runs
+    # from when each station can be reached, so a later train can turn up only from a
+    # farther station although it also calls at a nearer one. The planner keeps the
+    # better variant of each train for the rider's preference.
+    seen = {(h[0].trip, h[0].board, tuple((x.trip, x.alight) for x in h)) for h in out}
+    for hops in list(out):
+        h0 = hops[0]
+        t = trips[h0.trip]
+        for k in range(h0.alight):
+            if k == h0.board or not t.is_call[k] or t.stops[k] not in ready:
+                continue
+            if t.dep[k] < ready[t.stops[k]] or not boardable(t, t.stops[k]):
+                continue
+            key = (h0.trip, k, tuple((x.trip, x.alight) for x in hops))
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append([Hop(h0.trip, k, h0.alight)] + hops[1:])
     return out
 
 

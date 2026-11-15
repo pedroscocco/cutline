@@ -17,7 +17,8 @@
       "id": "stepney-home", "from": "stepney", "to": "home", "weekday": "thu", "time": "21:28",
       "preference": "balanced", "seen": "2026-11-12",
       "source": "Owner report: Citymapper's Trains tab showed Windrush Whitechapel to Highbury & Islington (15 min walk there, so about 4 min by bike); Cutline did not offer it.",
-      "expect": [{"route": [{"line": "windrush", "board": ["910GWCHAPEL", "910GSHRDHST"], "alight": ["910GHGHI", "910GCNNB"]}], "within": 2}]
+      "expect": [{"route": [{"line": "windrush", "board": ["910GWCHAPEL", "910GSHRDHST"], "alight": ["910GHGHI", "910GCNNB"]}], "within": 3,
+      "within_note": "3 since 2026-11-15: under balanced, Weaver from Bethnal Green, cycle only and this Windrush are within 0.2 min of each other."}]
     },
     {
       "id": "holloway-hackney-offpeak", "from": "holloway", "to": "hackney", "weekday": "wed", "time": "11:00",
