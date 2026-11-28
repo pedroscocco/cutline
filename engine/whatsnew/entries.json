@@ -1,6 +1,19 @@
 {
   "entries": [
     {
+      "id": "2026-11-28-a-clear-message-when-tailscale-is-off",
+      "date": "2026-11-28",
+      "title": "A clear message when Tailscale is off",
+      "points": [
+        "If Cutline can’t reach your Mac mini, it now says so in plain words, not a Java error.",
+        "When the server’s name can’t be found, which almost always means Tailscale is off, it tells you to turn Tailscale on."
+      ],
+      "image": "tailscale-off.jpg",
+      "reports": [
+        "mx0firci-c083dlji5rc"
+      ]
+    },
+    {
       "id": "2026-11-15-a-clearer-dark-map",
       "date": "2026-11-15",
       "title": "A clearer dark map",
