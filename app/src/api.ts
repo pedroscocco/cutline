@@ -132,6 +132,14 @@ export interface PlanRequest {
   bike: 'conventional' | 'ebike';
 }
 
+/** The server lives on the tailnet, so a name that won't resolve almost always means Tailscale is off. */
+export function unreachableMessage(base: string, detail: string): string {
+  if (/resolve host|UnknownHost|ENOTFOUND|hostname/i.test(detail) && /\.ts\.net/.test(base)) {
+    return "Can't reach Cutline. Turn on Tailscale on this phone, then try again.";
+  }
+  return `Can't reach the Cutline server. Check Tailscale is on and the Mac mini is awake, then try again.`;
+}
+
 async function call<T>(base: string, path: string, init?: RequestInit, timeoutMs = 45000): Promise<T> {
   setDiagnosticServer(base);
   const requestId = diagnosticId();
@@ -157,9 +165,12 @@ async function call<T>(base: string, path: string, init?: RequestInit, timeoutMs
   } catch (e: any) {
     // Expo's fetch reports our own timeout as a plain error, so check the signal too.
     const timedOut = ctrl.signal.aborted || e?.name === 'AbortError';
-    outcome = timedOut ? 'timeout' : status >= 400 ? 'http_error' : e instanceof TypeError ? 'network_error' : 'error';
+    // No response at all. Expo Go's fetch throws a TypeError; the standalone app's throws
+    // a plain "fetch failed: java.net.…" error.
+    const unreachable = !timedOut && status === 0;
+    outcome = timedOut ? 'timeout' : status >= 400 ? 'http_error' : unreachable ? 'network_error' : 'error';
     if (timedOut) throw new Error('The Cutline server took too long to answer.');
-    if (e instanceof TypeError) throw new Error(`Can't reach the Cutline server at ${base}. Is it running and is Tailscale on?`);
+    if (unreachable) throw new Error(unreachableMessage(base, String(e?.message ?? '')));
     throw e;
   } finally {
     clearTimeout(timer);
