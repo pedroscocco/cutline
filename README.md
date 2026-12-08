@@ -53,8 +53,9 @@ See `AGENTS.md` for the current backlog.
 
 ## License
 
-No license has been selected. Until that decision is made, no permission to
-copy, modify, or redistribute this repository is granted by default.
+MIT, see [LICENSE](LICENSE). Bundled third-party pieces keep their own licenses:
+the Archivo fonts (SIL OFL 1.1, `app/assets/fonts/LICENSE.txt`) and the Impeccable
+skill in `.claude/skills/impeccable` (Apache 2.0).
 
 ## Diagnostics
 
