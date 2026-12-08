@@ -1,64 +1,91 @@
 # Cutline
 
-Cutline is the provisional name for a London bike-first routing concept. It aims
-to compare cycling the whole journey with routes where you cycle to a station,
-take your bike on a permitted train or Overground service, and cycle the final
-leg.
+**Plan London trips that combine cycling with taking your bike on the train.**
 
-The important distinction is that the bicycle travels with you. A valid route
-therefore depends not only on journey time, but on whether that bicycle is
-allowed on the chosen operator, line, train, direction, station, and departure
-at that time. Peak restrictions and practical access constraints must be
-explainable rather than hidden.
+Cutline compares riding the whole way with riding to a station, taking your bike on a
+train, and riding the rest. It only shows a train if that bike is allowed on that line,
+in that direction, at that time, and it tells you which rule it checked and where the
+rule comes from.
 
-Research, routing design and a technical spike are complete. The MVP is in
-progress: an Android-first Expo app ([`app/`](app/README.md)) backed by the
-Cutline engine and API ([`engine/`](engine/README.md)), self-hosted on a Mac mini
-and reached over Tailscale.
+![Cutline on Android: the home screen shows when bikes are allowed on the Overground; picking a time; results ranked by least riding; a route with the bike rule it relies on](docs/images/screens.png)
 
-## Start here
+## What it does
 
-- [Product brief](docs/product-brief.md)
-- [Phased plan](docs/plan.md)
-- [Phase 2 feasibility report](docs/feasibility-report.md)
-- [Phase 3 routing design](docs/routing-design.md)
-- [Phase 4 spike report](docs/spike-report.md) and [spike code](engine/README.md)
-- [Research questions](docs/research-questions.md)
-- [Foundation decision record](docs/decisions/0001-project-foundation.md)
-- [Spike routing approach decision record](docs/decisions/0002-spike-routing-approach.md)
-- [MVP stack and best-effort planning decision record](docs/decisions/0003-mvp-stack.md)
-- [Capabilities, MCP and agent auth decision record](docs/decisions/0004-capabilities-mcp-auth.md)
-
-Detailed Phase 2 evidence:
-
-- [Bicycle carriage and transit data](docs/research/bike-carriage-and-transit-data.md)
-- [Maps and cycle routing](docs/research/maps-and-cycle-routing.md)
-- [Prior art, standards, and validation](docs/research/prior-art-standards-validation.md)
+- **Checks bike rules for each train you'd take.** Peak-hour bans, lines that never
+  take bikes, sections that only allow folding bikes and "space not guaranteed"
+  services are each handled per line, direction, station and time. If a rule is
+  unknown, the option is shown as unconfirmed, never as allowed. A train the rules
+  forbid is never offered.
+- **Ranks options your way:** least riding, fastest, fewest changes, or balanced.
+  It doesn't try to declare cycling or the train the winner.
+- **Uses real timetables:** Network Rail's schedule and TfL's Tube timetables, then
+  planned closures for the date and live arrivals for the trains leaving soon.
+- **Shows its sources.** Every leg links the rule it relies on, with the date it was
+  last checked.
+- **Lets agents do anything the app can.** Every feature is a typed operation that's
+  also available over MCP, HTTP and a CLI.
 
 ## Status
 
-Phases 1–4 are complete (spike report 2026-11-02). Phase 5 (MVP) is in
-progress. The app plans real journeys with rider preferences (least cycling,
-fastest, fewest changes, balanced) and per-leg bike-rule explanations with sources.
-Trains come from a local timetable in layers: Network Rail's schedule and TfL's
-Tube timetables, planned closures for the date, and live arrivals for the top
-options leaving soon ([ADR 0010](docs/decisions/0010-local-timetable-layers.md)).
-A routing benchmark of rider-reported trips (`cd engine && uv run cutline bench`)
-measures every engine change.
-Plans show the ride-only option at once and add trains as they answer. Search and
-routing cover Greater London only ([ADR 0006](docs/decisions/0006-london-search-and-progressive-plans.md)).
-Agents can use the same capabilities through MCP (token or pairing-code auth),
-HTTP or the CLI.
-See `AGENTS.md` for the current backlog.
+Cutline is a personal project in active development (the MVP phase). It covers
+Greater London only. There's an Android app; it isn't in any app store. It runs
+against an engine self-hosted on one Mac mini, reached over Tailscale. There is no
+public server, so to use it you'd run your own (see below).
+
+It isn't affiliated with Transport for London, Network Rail or any train operator.
+Always check the operator's own rules before you travel.
+
+## How it's built
+
+| Part | What it is |
+| --- | --- |
+| [`app/`](app/README.md) | Expo / React Native app (Android first). Sideloaded APK, updated over the air from the engine ([ADR 0011](docs/decisions/0011-standalone-app-and-updates.md)). |
+| [`engine/`](engine/README.md) | Python (FastAPI) routing engine and API. Bike rules live in `engine/cutline/rules.json`, with sources. |
+| GraphHopper | Self-hosted cycle routing on OpenStreetMap data for London. |
+| [`docs/`](docs/) | Product brief, research, routing design and the [decision records](docs/decisions/). |
+
+## Run it yourself
+
+You'll need Java 17+, [uv](https://docs.astral.sh/uv/), Node.js and some free API keys:
+
+- **Recommended:** a [TfL](https://api-portal.tfl.gov.uk/) app key (it works without one, under lower rate limits).
+- **Optional:** Rail Data Marketplace for the Network Rail timetable and live
+  departures; Google Places for better place search (without it, search uses Photon).
+
+```sh
+cd engine
+echo "TFL_APP_KEY=..." > .env.local
+./graphhopper/run.sh &                # first run downloads London's map data
+uv sync && uv run pytest
+scripts/serve-api.sh                  # API on :8787
+uv run cutline plan --from 51.5560,-0.1176 --to 51.5450,-0.0553 --at 2026-12-09T11:00
+```
+
+Then see [`app/README.md`](app/README.md) to run the app in Expo Go or the Android emulator.
+[`engine/README.md`](engine/README.md) covers the timetable build, connecting an agent
+over MCP, and the routing benchmark (`uv run cutline bench`).
+
+## Further reading
+
+- [Product brief](docs/product-brief.md) and [phased plan](docs/plan.md)
+- [Feasibility report](docs/feasibility-report.md): which data exists, and its gaps
+- [Routing design](docs/routing-design.md) and [spike report](docs/spike-report.md)
+- Research: [bike carriage and transit data](docs/research/bike-carriage-and-transit-data.md),
+  [maps and cycle routing](docs/research/maps-and-cycle-routing.md),
+  [prior art and validation](docs/research/prior-art-standards-validation.md)
+- [Diagnostics and in-app reports](docs/development/diagnostics.md)
+- [`AGENTS.md`](AGENTS.md): working rules and the current backlog, for coding agents and people
+
+## Data and credits
+
+Cycle routing: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors,
+via [GraphHopper](https://www.graphhopper.com/). Powered by TfL Open Data. Timetables and
+live departures from Network Rail and National Rail Enquiries via the Rail Data
+Marketplace. Place search by Google Places or [Photon](https://photon.komoot.io/).
+Each data source keeps its own licence terms.
 
 ## License
 
 MIT, see [LICENSE](LICENSE). Bundled third-party pieces keep their own licenses:
 the Archivo fonts (SIL OFL 1.1, `app/assets/fonts/LICENSE.txt`) and the Impeccable
 skill in `.claude/skills/impeccable` (Apache 2.0).
-
-## Diagnostics
-
-Phone request failures/timings and engine warnings can be read by agents through
-`diagnostic_events` and `diagnostic_summary`. See the [diagnostics and triage guide](docs/development/diagnostics.md)
-for setup, feedback capture, profiling and the proposed hourly PR workflow.
